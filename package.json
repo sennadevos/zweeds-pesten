@@ -1,0 +1,14 @@
+{
+  "name": "zweeds-pesten",
+  "version": "1.0.0",
+  "description": "Online multiplayer Zweeds pesten (Swedish shithead) with bots, in English and Dutch. No dependencies.",
+  "private": true,
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "test": "node test/sim.js && ./test/persist.sh && ./test/bot-api.sh && node test/jump-window.js"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

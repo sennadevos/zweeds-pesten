@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><style>
+  * { box-sizing: border-box; margin: 0; }
+  body { width: 1000px; font: 17px/1.4 system-ui, "Segoe UI", sans-serif; color: #f3fbf5;
+    background: radial-gradient(ellipse 120% 80% at 50% 20%, #1d7a47, #145c36 50%, #0d4126); padding: 44px 48px 40px; }
+  h1 { font: 700 44px Georgia, serif; display: flex; align-items: center; gap: 16px; }
+  .bot { width: 64px; height: 64px; border-radius: 50%; background: #475569; display: flex; align-items: center; justify-content: center; font-size: 36px; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); }
+  .sub { color: #a7d7b8; margin: 6px 0 28px 80px; font-size: 18px; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+  .box { background: rgba(0,0,0,.22); border-radius: 18px; padding: 20px 22px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); }
+  .box.wide { grid-column: 1 / -1; }
+  h2 { font: 700 22px Georgia, serif; margin-bottom: 12px; display: flex; align-items: center; gap: 10px; }
+  .n { width: 30px; height: 30px; border-radius: 50%; background: #facc15; color: #241a00; font: 800 16px system-ui; display: inline-flex; align-items: center; justify-content: center; flex: none; }
+  .cards { display: flex; gap: 6px; margin: 4px 0 10px; }
+  .c { width: 40px; height: 56px; border-radius: 5px; background: linear-gradient(165deg, #fff, #ece6d8); color: #1c2330; font: 750 15px system-ui; padding: 3px 5px; box-shadow: 0 2px 4px rgba(0,0,0,.35); position: relative; }
+  .c.r { color: #c81e1e; } .c i { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; font-style: normal; font-size: 22px; padding-top: 10px; }
+  .c.back { background: radial-gradient(circle, #c2410c, #7f1414); box-shadow: inset 0 0 0 3px #fdfaf3, inset 0 0 0 5px #d4a72c, 0 2px 4px rgba(0,0,0,.35); }
+  ol { padding-left: 0; list-style: none; display: grid; gap: 10px; }
+  ol li { display: grid; grid-template-columns: 26px 1fr; gap: 10px; align-items: start; }
+  ol li b.k { width: 26px; height: 26px; border-radius: 8px; background: rgba(255,255,255,.12); display: inline-flex; align-items: center; justify-content: center; font-size: 14px; }
+  .muted { color: #a7d7b8; font-size: 15px; }
+  .times { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .t { background: rgba(255,255,255,.07); border-radius: 14px; padding: 14px; text-align: center; }
+  .t .v { font: 700 26px Georgia, serif; } .t.hot { background: #facc15; color: #241a00; } .t.hot .muted { color: #5c4500; }
+  .gold { color: #facc15; font-weight: 700; }
+</style></head><body>
+<h1><span class="bot">🤖</span>How Bram plays</h1>
+<p class="sub">Bram is a bot in Zweeds pesten. He follows the same rules you do: the server checks his moves like yours.</p>
+<div class="grid">
+  <div class="box">
+    <h2><span class="n">1</span>Before the start</h2>
+    <p>He puts his strongest cards on the table, because he plays those last and they have to save him then.</p>
+    <div class="cards" style="margin-top:12px"><div class="c">10<i>♠</i></div><div class="c r">2<i>♥</i></div><div class="c">3<i>♣</i></div><div class="c r">A<i>♦</i></div><div class="c">K<i>♠</i></div></div>
+    <p class="muted">In that order: 10, 2 and 3 first, then the highest.</p>
+  </div>
+  <div class="box">
+    <h2><span class="n">2</span>Jumping in</h2>
+    <p>If he can complete <span class="gold">four of a kind</span>, he always does it, even when it isn't his turn. The pile burns and he goes again.</p>
+    <div class="cards" style="margin-top:12px"><div class="c">9<i>♠</i></div><div class="c r">9<i>♥</i></div><div class="c">9<i>♣</i></div><div class="c r">9<i>♦</i></div><div style="font-size:30px;margin-left:6px">🔥</div></div>
+    <p class="muted">Out of turn he waits 4 s first, so you get your chance.</p>
+  </div>
+  <div class="box wide">
+    <h2><span class="n">3</span>On his turn, he picks the first thing that works</h2>
+    <ol>
+      <li><b class="k">a</b><span><b>Finish four of a kind</b> on the pile if he can.</span></li>
+      <li><b class="k">b</b><span><b>Play his lowest ordinary card</b>, all copies at once. Now and then (15%) a different one, so he's harder to predict.</span></li>
+      <li><b class="k">c</b><span><b>Only 2, 3 or 10 fit?</b> A <span class="gold">10</span> if the pile has 4 or more cards, otherwise a <span class="gold">3</span> (you still have to beat what lies under it), then a <span class="gold">2</span>. He plays just one of them at a time.</span></li>
+      <li><b class="k">d</b><span><b>Nothing fits:</b> he picks up the pile.</span></li>
+      <li><b class="k">e</b><span><b>Only face-down cards left:</b> he flips them from left to right.</span></li>
+    </ol>
+  </div>
+  <div class="box wide">
+    <h2><span class="n">4</span>How long he thinks</h2>
+    <div class="times">
+      <div class="t"><div class="v">1.8–3.5 s</div><div class="muted">a normal move, longer with more choices</div></div>
+      <div class="t"><div class="v">2–2.8 s</div><div class="muted">picking up the pile</div></div>
+      <div class="t"><div class="v">1.7–2.4 s</div><div class="muted">flipping a face-down card</div></div>
+      <div class="t hot"><div class="v">always 4 s</div><div class="muted">when you could jump in on his turn</div></div>
+    </div>
+  </div>
+</div>
+</body></html>
