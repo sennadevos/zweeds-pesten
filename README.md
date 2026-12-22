@@ -1,8 +1,14 @@
 # Zweeds pesten
 
-An online multiplayer version of *Zweeds pesten*, the Dutch take on the card game known in English as Shithead or Palace. Play with friends on your own phones or laptops, against bots, or both. The whole interface is available in English and Dutch.
+The Dutch take on the card game known in English as Shithead or Palace, online. Play with friends on your own phones or laptops, against bots, or both, in English or Dutch.
 
-![The start screen, a game in English and the card swap in Dutch](docs/screenshots.png)
+### [▶ Play it now at pesten.sennadevos.com](https://pesten.sennadevos.com)
+
+Free, no account, nothing to install. On your own? Pick *Play against a bot*.
+
+[![Three phone screens: the start screen, a game in English, and choosing table cards in Dutch](docs/screenshots.jpg)](https://pesten.sennadevos.com)
+
+## What it does
 
 - 2 to 8 players, people and bots mixed. From 4 players on, the game uses two decks.
 - Share a link or a 6-letter code to invite someone; no accounts.
@@ -33,7 +39,7 @@ Two house choices: a 7 allows another 7 (so four 7s can still burn), and a 10 ma
 
 ## The bots
 
-Bots run on the server and follow the same rules: their moves are checked like everyone else's. They put their strongest cards face up, always jump in with four of a kind, play their lowest card and save their 2s, 3s and 10s. When a person could jump in on a bot's turn, the bot always waits 4 seconds first. [docs/bot.png](docs/bot.png) explains it in one picture.
+Bots run on the server and follow the same rules: their moves are checked like everyone else's. They put their strongest cards face up, always jump in with four of a kind, play their lowest card and save their 2s, 3s and 10s. When a person could jump in on a bot's turn, the bot always waits 4 seconds first. [This picture](docs/bot.jpg) explains it in one picture.
 
 ## Run it
 
@@ -52,7 +58,7 @@ PORT=3000 DATA_DIR=./data npm start   # another port, and keep games across rest
 npm test
 ```
 
-This runs thousands of random and bots-only games checking card counts and rules (`test/sim.js`), a restart that must keep a game (`test/persist.sh`), a person against a bot through the HTTP API (`test/bot-api.sh`), and the bots' wait before a possible jump-in (`test/jump-window.js`).
+This runs thousands of random and bots-only games checking card counts and rules (`test/sim.js`), a restart that must keep a game (`test/persist.sh`), a person against a bot through the HTTP API (`test/bot-api.sh`), and the bots' wait before a possible jump-in (`test/jump-window.js`). It takes about 20 seconds and needs `bash`, `curl` and `python3`.
 
 The browser tests need [`playwright-core`](https://www.npmjs.com/package/playwright-core) and a Chromium binary:
 
@@ -60,7 +66,7 @@ The browser tests need [`playwright-core`](https://www.npmjs.com/package/playwri
 PW=<path to playwright-core> node test/ui-swap-bot.js <chromium>
 ```
 
-They cover playing against a bot and the language switch (`ui-swap-bot.js`), joining with a typed code or a pasted link (`ui-join-code.js`), jumping in with one tap (`ui-jump.js`) and refused cards (`ui-refuse.js`). Set `SHOT=<file>` to keep a screenshot from one of them, and `OUT=<dir> PW=… node test/shots.js <chromium>` saves screenshots of every screen in both languages.
+They cover playing against a bot and the language switch (`ui-swap-bot.js`), joining with a typed code or a pasted link (`ui-join-code.js`), jumping in with one tap (`ui-jump.js`) and refused cards (`ui-refuse.js`). Set `SHOT=<file>` to keep a screenshot from one of them, and `OUT=<dir> PW=… node test/shots.js <chromium>` saves screenshots of every screen in both languages. The pictures in this README come from `docs/pictures.js`, which runs the same way.
 
 ## How it fits together
 
@@ -112,3 +118,7 @@ A restart keeps running games, and open pages reload themselves when the page fi
 ## Status
 
 It's a small project made for playing at home, and it works: rules, bots, both languages, saved games. It runs at https://pesten.sennadevos.com for as long as it's being played.
+
+## License
+
+[MIT](LICENSE)
