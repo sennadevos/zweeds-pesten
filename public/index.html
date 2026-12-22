@@ -63,10 +63,13 @@
   .tagline { text-align: center; color: var(--muted); margin: 0 0 22px; }
   .panel { background: rgba(0,0,0,.22); border-radius: 18px; padding: 18px; display: grid; gap: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(4px); }
   .panel label { font-size: 13px; color: var(--muted); }
-  .code-tiles { display: flex; gap: 8px; justify-content: center; }
+  .code-tiles { display: flex; gap: 6px; justify-content: center; }
   .join-row { display: flex; gap: 8px; }
   .join-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 2px; font-family: ui-monospace, monospace; }
-  .code-tiles { gap: 6px !important; }
+  .bot-row { display: flex; gap: 8px; }
+  .bot-row button { padding: 11px 6px; }
+  .bot-row #btn-bot { flex: 1; min-width: 0; }
+  .bot-row .step { flex: none; width: 46px; font-size: 20px; line-height: 1; }
   .code-tiles span {
     width: 44px; height: 58px; border-radius: 10px; background: #fff; color: var(--black);
     font: 700 30px/58px Georgia, serif; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.35);
@@ -155,6 +158,22 @@
   .seat .info { font-size: 12px; color: var(--muted); text-align: center; margin-top: 5px; min-height: 1.2em; }
   .seat .info:empty { display: none; }
   .seat.out { opacity: .6; }
+  /* 5 or more others on a phone: three in a row, so your hand stays on the screen */
+  @media (max-width: 520px) {
+    .seats.many { gap: 6px; }
+    .many .seat { width: calc((100% - 12px) / 3); min-width: 0; padding: 6px 5px 7px; }
+    .many .who { gap: 4px; font-size: 12px; }
+    .many .who > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .many .who .cnt { gap: 2px; font-size: 12px; }
+    .many .avatar { width: 9px; height: 9px; font-size: 0; }
+    .many .avatar .dot { inset: 0; width: auto; height: auto; box-shadow: none; }
+    .many .tab { margin-top: 5px; }
+  }
+  @media (max-width: 380px) {
+    .many .who, .many .who .cnt { font-size: 11px; gap: 2px; }
+    .many .who .cnt i { width: 7px; height: 10px; box-shadow: inset 0 0 0 1px #fdfaf3; }
+    .many .avatar { width: 7px; height: 7px; }
+  }
 
   .felt {
     margin: 8px auto; padding: 16px 12px 12px; border-radius: 999px / 70%; max-width: 440px;
@@ -236,7 +255,11 @@
       <input id="name" maxlength="20" autocomplete="nickname">
       <button id="btn-join" style="display:none"></button>
       <button id="btn-create" data-t="newGame"></button>
-      <button class="ghost" id="btn-bot" data-t="playBot"></button>
+      <div class="bot-row">
+        <button class="ghost step" id="btn-fewer">−</button>
+        <button class="ghost" id="btn-bot"></button>
+        <button class="ghost step" id="btn-more">+</button>
+      </div>
       <label for="code" data-t="orJoin" style="margin-top:6px"></label>
       <div class="join-row"><input id="code" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btn-join-code" data-t="joinBtn"></button></div>
       <div class="err" id="home-err"></div>
@@ -348,6 +371,7 @@ function applyStatic() {
       box.appendChild(b);
     }
   }
+  renderBotCount();
   if (!state) showHome($('home-err').textContent);
 }
 function setLang(l) {
@@ -449,14 +473,28 @@ $('btn-create').onclick = async () => {
   } catch (e) { $('home-err').textContent = e.message; }
 };
 
+// Playing alone: pick how many bots, and the game starts without the lobby.
+const MAX_BOTS = 7; // 8 players at most, and you are one of them
+let bots = Math.min(MAX_BOTS, Math.max(1, Number(localStorage.getItem('zp:bots')) || 2));
+function renderBotCount() {
+  $('btn-bot').textContent = T('playBots', { n: bots });
+  $('btn-fewer').ariaLabel = T('fewerBots'); $('btn-fewer').disabled = bots <= 1;
+  $('btn-more').ariaLabel = T('moreBots'); $('btn-more').disabled = bots >= MAX_BOTS;
+}
+function changeBots(by) { bots += by; localStorage.setItem('zp:bots', bots); renderBotCount(); }
+$('btn-fewer').onclick = () => changeBots(-1);
+$('btn-more').onclick = () => changeBots(1);
+
 $('btn-bot').onclick = async () => {
   const name = myName(); if (!name) return;
+  $('btn-bot').disabled = true; // a second tap would start a second game
   try {
     const r = await post('create', { name });
+    for (let i = 0; i < bots; i++) await post('addbot', r);
+    await post('act', { ...r, type: 'start' });
     room = r.room; token = r.token; saveSession(); connect();
-    await post('addbot', { room, token });
-    await post('act', { room, token, type: 'start' });
   } catch (e) { $('home-err').textContent = e.message; }
+  $('btn-bot').disabled = false;
 };
 
 $('btn-addbot').onclick = () => botAction({ room, token }, 'addbot', 'lobby-err');
@@ -523,6 +561,7 @@ function render() {
   const idx = s.players.findIndex((p) => p.id === s.me);
   const others = s.players.slice(idx + 1).concat(s.players.slice(0, idx));
   const seats = $('seats'); seats.innerHTML = '';
+  seats.classList.toggle('many', others.length > 4);
   for (const p of others) {
     const d = document.createElement('div');
     d.className = 'seat' + (s.phase === 'play' && s.turn === p.id ? ' turn' : '') + (p.out ? ' out' : '');

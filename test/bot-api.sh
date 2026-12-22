@@ -7,6 +7,8 @@ BOT_SPEED=0.02 PORT=18098 node server.js >/dev/null 2>&1 & pid=$!
 trap 'kill $pid 2>/dev/null || true' EXIT
 B=http://127.0.0.1:18098
 for _ in $(seq 50); do curl -sf $B/ >/dev/null && break; sleep .1; done
+# an address that is no valid URL is refused, and the server keeps running
+[ "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is $B//)" = 400 ] || { echo "FAIL: bad address"; exit 1; }
 node - <<'JS'
 const B = 'http://127.0.0.1:18098';
 const post = (p, b) => fetch(B + '/api/' + p, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());

@@ -1,4 +1,4 @@
-// Zweeds pesten (Swedish shithead): a tiny multiplayer server. No dependencies.
+// Zweeds pesten (Shithead, Palace): the multiplayer server. No dependencies.
 // HTTP: static files from ./public, POST /api/* for actions, GET /api/events
 // (server-sent events) for state. Rooms live in memory and, when DATA_DIR is
 // set, are saved there after every change and read back at start, so a
@@ -253,7 +253,8 @@ function serveStatic(req, res, url) {
 load();
 
 http.createServer((req, res) => {
-  const url = new URL(req.url, 'http://x');
+  let url;
+  try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   if (url.pathname.startsWith('/api/')) {
     api(req, res, url).catch((e) => { console.error(e); if (!res.headersSent) fail(res, 500, 'serverError'); });
   } else if (req.method === 'GET') {

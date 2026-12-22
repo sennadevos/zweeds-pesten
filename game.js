@@ -38,13 +38,20 @@ function addPlayer(g, name, bot = false) {
   return id;
 }
 
-const BOT_NAMES = ['Bram', 'Fleur', 'Joep', 'Saar', 'Kees', 'Noor', 'Daan', 'Lotte'];
+// Short names, so that two seats fit next to each other on a phone.
+const BOT_NAMES = [
+  'Bram', 'Fleur', 'Joep', 'Saar', 'Kees', 'Noor', 'Daan', 'Lotte',
+  'Henk', 'Truus', 'Gerrit', 'Sjaak', 'Joke', 'Wim', 'Toos', 'Cor',
+  'Bep', 'Riet', 'Teun', 'Greetje', 'Dirk', 'Tineke', 'Klaas', 'Mien',
+  'Nel', 'Gijs', 'Joop', 'Arie', 'Bertus', 'Ans', 'Douwe', 'Loes',
+  'Huub', 'Taco', 'Corrie', 'Hennie',
+];
 
-/** A computer player; bot.js decides its moves. */
+/** A computer player with a random name nobody in the game has; bot.js decides its moves. */
 function addBot(g) {
   const used = new Set(g.players.map((p) => p.name));
-  const name = BOT_NAMES.map((n) => `Bot ${n}`).find((n) => !used.has(n)) || `Bot ${g.nextPlayer}`;
-  return addPlayer(g, name, true);
+  const free = BOT_NAMES.map((n) => `Bot ${n}`).filter((n) => !used.has(n));
+  return addPlayer(g, free[crypto.randomInt(free.length)], true);
 }
 
 /** Bots may leave between rounds. Returns a refusal or null. */

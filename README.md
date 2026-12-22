@@ -67,6 +67,8 @@ Two of these are house rules: a 7 may go on a 7, and a 10 may go on a 7. Both ar
 
 ## Bots
 
+On the start screen you choose how many bots you play against, from 1 to 7. In a game with other people you add bots in the waiting room. Each bot gets a random name from `BOT_NAMES` in `game.js`, never the same one twice in a game.
+
 A bot puts its best cards face up, plays its lowest card most of the time, and keeps 2, 3 and 10 until nothing else fits. It always completes four of a kind when it can. If a person could do that during a bot's turn, the bot waits 4 seconds first. [docs/bot.jpg](docs/bot.jpg) shows the order in which a bot chooses.
 
 ## Screens
@@ -75,7 +77,7 @@ A bot puts its best cards face up, plays its lowest card most of the time, and k
 
 ## Tests
 
-`npm test` takes about 20 seconds and needs `bash`, `curl` and `python3`. It plays thousands of games in code, and tests a restart and a game against a bot on a real server.
+`npm test` takes 20 seconds to a minute and needs `bash`, `curl` and `python3`. It plays thousands of games in code, and tests a restart and a game against a bot on a real server.
 
 The `test/ui-*.js` tests use a browser. They need [`playwright-core`](https://www.npmjs.com/package/playwright-core) and a Chromium binary:
 

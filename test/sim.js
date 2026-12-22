@@ -1,4 +1,4 @@
-// Plays many random games with bots through game.js and checks invariants.
+// Plays many games through game.js, with random moves and with bot.js, and checks invariants.
 'use strict';
 const g = require('../game');
 let turns = 0, loops = 0;
@@ -27,14 +27,15 @@ for (let n = 0; n < 3000; n++) {
       const ids = from.filter((x) => x.r === c.r).map((x) => x.id);
       err = g.act(s, cur.id, { type: 'play', cards: ids });
     }
-    if (err) throw new Error(`game ${n}: ${err}`);
+    if (err) throw new Error(`game ${n}: ${JSON.stringify(err)}`);
     const count = s.deck.length + s.pile.length + s.burned + s.players.reduce((a, p) => a + p.hand.length + p.open.length + p.blind.length, 0);
     if (count !== total) throw new Error(`card count ${count} != ${total}`);
   }
   if (s.phase !== 'play' && (s.phase !== 'over' || !s.loserId)) throw new Error('no loser');
   if (s.phase === 'play') continue;
+  const loser = s.loserId;
   if (g.act(s, 2, { type: 'start' })) throw new Error('rematch');
-  if (s.players[s.turn].id !== s.loserId && s.loserId !== null) {}
+  if (s.players[s.turn].id !== loser) throw new Error('the loser does not start the rematch');
 }
 // rule checks
 const pile = (...rs) => rs.map((r, i) => ({ id: i, r, s: 'S' }));
@@ -43,8 +44,8 @@ ok(g.canPlay(5, pile(7)) && !g.canPlay(8, pile(7)), '7 lower');
 ok(!g.canPlay(8, pile(7, 3)) && g.canPlay(6, pile(7, 3)), '3 transparent over 7');
 ok(g.canPlay(4, pile(9, 2)) && g.canPlay(4, pile(3, 3)), '2 reset, only 3s');
 ok(g.canPlay(10, pile(14)) && !g.canPlay(13, pile(14)), '10 anywhere, ace high');
-// Random bots can circulate the same few cards forever; humans don't. Count, don't fail.
-console.log('ok, turns', turns, 'bot loops', loops);
+// Random moves can pass the same few cards around forever. Count those games, don't fail.
+console.log('ok, turns', turns, 'endless games', loops);
 
 // jumping in: player 2 completes a four-of-a-kind out of turn
 {
@@ -61,6 +62,20 @@ console.log('ok, turns', turns, 'bot loops', loops);
   ok(s.pile.length === 0 && s.turn === 2, 'pile burned, jumper plays again');
   ok(g.view(s, 2).jumpable.length === 0, 'no jump on empty pile');
   console.log('jump ok');
+}
+
+// bot names: random, and never two the same in one game
+{
+  const firsts = new Set();
+  for (let n = 0; n < 500; n++) {
+    const s = g.create();
+    for (let i = 0; i < 8; i++) g.addBot(s);
+    ok(new Set(s.players.map((p) => p.name)).size === 8, 'eight different bot names');
+    ok(g.addBot(s) === null, 'no ninth player');
+    firsts.add(s.players[0].name);
+  }
+  ok(firsts.has('Bot Bram') && firsts.size > 20, 'random bot names, Bram among them');
+  console.log('bot names ok');
 }
 
 // bots only: every move bot.js proposes must be legal, and games must end

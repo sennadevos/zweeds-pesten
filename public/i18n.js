@@ -1,6 +1,6 @@
-// All text of the game, in Dutch and English. Loaded by the page (window.I18N)
-// and by the server (require), so game messages are stored as {k, ...params}
-// and every player reads them in their own language.
+// All text of the game, in Dutch and English, for the page (window.I18N). The
+// server sends messages as {k, ...params}, so every player reads them in their
+// own language.
 (function (root) {
   'use strict';
   const RANK = {
@@ -67,7 +67,9 @@
       botsBetweenRounds: () => 'Bots kun je alleen toevoegen of weghalen tussen de potjes',
       notABot: () => 'Dat is geen bot',
       addBot: () => '+ Bot',
-      playBot: () => 'Speel tegen een bot',
+      playBots: (p) => `Speel tegen ${p.n} ${p.n === 1 ? 'bot' : 'bots'}`,
+      fewerBots: () => 'Minder bots',
+      moreBots: () => 'Meer bots',
       orJoin: () => 'Of doe mee met een spelcode',
       codePh: () => 'Spelcode',
       joinBtn: () => 'Meedoen',
@@ -197,7 +199,9 @@
       botsBetweenRounds: () => 'Bots can only be added or removed between rounds',
       notABot: () => "That's not a bot",
       addBot: () => '+ Bot',
-      playBot: () => 'Play against a bot',
+      playBots: (p) => `Play against ${p.n} ${p.n === 1 ? 'bot' : 'bots'}`,
+      fewerBots: () => 'Fewer bots',
+      moreBots: () => 'More bots',
       orJoin: () => 'Or join with a game code',
       codePh: () => 'Game code',
       joinBtn: () => 'Join',
@@ -290,7 +294,5 @@
     return f ? f(params || {}) : String(key);
   }
 
-  const api = { t, LANGS: ['nl', 'en'], SHORT, rank };
-  if (typeof module !== 'undefined' && module.exports) module.exports = api;
-  else root.I18N = api;
-})(typeof window !== 'undefined' ? window : globalThis);
+  root.I18N = { t, LANGS: ['nl', 'en'], SHORT, rank };
+})(window);

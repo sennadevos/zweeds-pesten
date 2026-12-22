@@ -37,6 +37,7 @@ const cards = (s) => s.split(' ').map((c) => ({ id: id++, r: RANKS[c.slice(0, -1
     const ben = await post('join', { room: code, name: 'Ben' });
     await fetch(`${B}/api/events?room=${code}&token=${ben.token}`); // Ben is online
     await page.click('#btn-addbot'); await page.waitForTimeout(200);
+    rooms.get(code).game.players[2].name = 'Bot Bram'; // bots get a random name
     await page.click('#btn-start'); await page.waitForSelector('#game.on');
     const room = rooms.get(code), g = room.game;
     g.players[1].open = cards('AS 8D QC'); g.players[2].open = cards('10D 4S JD');
