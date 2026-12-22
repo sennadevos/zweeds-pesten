@@ -1,0 +1,17 @@
+# Example Podman quadlet for deploy.sh. On the server it goes in /etc/containers/systemd/.
+[Container]
+ContainerName=zweeds-pesten
+Image=docker.io/library/node:26.15.1-alpine3.25
+User=node
+Volume=/opt/zweeds-pesten:/app:ro,Z
+Volume=/var/lib/zweeds-pesten:/data:Z
+Exec=node /app/server.js
+Environment=PORT=8080
+Environment=DATA_DIR=/data
+PublishPort=127.0.0.1:8082:8080
+
+[Service]
+Restart=always
+
+[Install]
+WantedBy=multi-user.target

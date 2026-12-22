@@ -11,7 +11,7 @@
 #   QUADLET       a local .container file to install as /etc/containers/systemd/$SERVICE.container
 #
 # The service must mount DEPLOY_DIR as the app and DEPLOY_DATA as DATA_DIR; see
-# the README for an example quadlet. A restart keeps running games: the server
+# docs/zweeds-pesten.container for an example. A restart keeps running games: the server
 # saves them on SIGTERM and reads them back at start, and open pages reconnect
 # by themselves. A page-only change needs no restart: open pages reload on the
 # next move.
