@@ -237,7 +237,8 @@ async function api(req, res, url) {
   return json(res, 200, { ok: true });
 }
 
-const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css', '.svg': 'image/svg+xml',
+  '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8', '.xml': 'application/xml; charset=utf-8' };
 
 function serveStatic(req, res, url) {
   const p = url.pathname === '/' ? '/index.html' : url.pathname;
@@ -257,7 +258,7 @@ http.createServer((req, res) => {
   try { url = new URL(req.url, 'http://x'); } catch { res.writeHead(400); return res.end(); }
   if (url.pathname.startsWith('/api/')) {
     api(req, res, url).catch((e) => { console.error(e); if (!res.headersSent) fail(res, 500, 'serverError'); });
-  } else if (req.method === 'GET') {
+  } else if (req.method === 'GET' || req.method === 'HEAD') { // some link checkers ask with HEAD first
     serveStatic(req, res, url);
   } else {
     res.writeHead(405); res.end();

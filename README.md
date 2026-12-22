@@ -42,6 +42,8 @@ The server does not make the `DATA_DIR` folder itself. Without `DATA_DIR`, games
 | `bot.js` | Picks a bot's move and how long it waits |
 | `public/index.html` | The page: HTML, CSS and JavaScript in one file |
 | `public/i18n.js` | All text in English and Dutch |
+| `public/robots.txt`, `public/sitemap.xml` | Tell search engines which address to read |
+| `public/share.jpg` | The picture in link previews, made by `docs/pictures.js` |
 | `deploy.sh` | Copies the files to a server over SSH and restarts the service |
 | `test/` | Tests |
 | `docs/` | Pictures, the script that makes them, and an example service file |
@@ -85,7 +87,7 @@ The `test/ui-*.js` tests use a browser. They need [`playwright-core`](https://ww
 PW=<path to playwright-core> node test/ui-swap-bot.js <chromium>
 ```
 
-`test/shots.js` and `docs/pictures.js`, which make screenshots, run the same way.
+`test/shots.js` and `docs/pictures.js`, which make pictures, run the same way.
 
 ## Hosting
 
@@ -95,6 +97,8 @@ Put the server behind a reverse proxy with TLS that does not buffer server-sent 
 DEPLOY_HOST=root@your-server QUADLET=docs/zweeds-pesten.container ./deploy.sh
 DEPLOY_HOST=root@your-server ./deploy.sh --page   # only public/, no restart
 ```
+
+The address `https://pesten.sennadevos.com` is written in the head of `public/index.html`, in `public/robots.txt` and in `public/sitemap.xml`. Change it there if you run the game at another address.
 
 ## Status
 

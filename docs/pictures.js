@@ -1,5 +1,6 @@
 // Makes the two pictures in the README: docs/screenshots.jpg (three phones,
-// from a local server with a rigged table) and docs/bot.jpg (from bot.html).
+// from a local server with a rigged table) and docs/bot.jpg (from bot.html),
+// and public/share.jpg, the picture in link previews (the same table, larger).
 //   PW=<playwright-core> node docs/pictures.js <chromium executable>
 'use strict';
 process.env.PORT = '18103';
@@ -62,6 +63,22 @@ const cards = (s) => s.split(' ').map((c) => ({ id: id++, r: RANKS[c.slice(0, -1
   await play.page.click('#hand .card >> nth=1'); await play.page.click('#hand .card >> nth=2');
   await play.page.evaluate(() => scrollTo(0, 0));
   await shoot(play.page);
+
+  // The share picture is often shown 300 px wide, so: only the name, the piles and the hand.
+  await play.page.setViewportSize({ width: 1200, height: 630 });
+  await play.page.addStyleTag({ content: `
+    #game { max-width: none; padding: 0; height: 630px; overflow: hidden; }
+    .topbar > :last-child, #game-code, #seats, #me-title, #tableau, #log, .bar, .stack-label { display: none !important; }
+    .brand { position: absolute; left: 56px; top: 70px; font-size: 92px; line-height: 1; white-space: nowrap; }
+    .brand::after { content: "Shithead / Palace"; display: block; margin-top: 26px; font: 600 50px system-ui, sans-serif; color: var(--muted); }
+    .felt { position: absolute; right: 40px; top: 40px; margin: 0; padding: 0; background: none; box-shadow: none; --cw: 120px; }
+    #me-box { position: absolute; left: 0; right: 0; bottom: 20px; background: none; box-shadow: none; --cw: 190px; }
+    #hand { flex-wrap: nowrap; }
+    .hint { margin-top: 18px; }
+    .hint span { font-size: 30px; padding: 6px 22px; }` });
+  await play.page.evaluate(() => dispatchEvent(new Event('resize'))); // lay out the larger hand
+  await play.page.waitForTimeout(500);
+  await play.page.screenshot({ path: path.join(__dirname, '../public/share.jpg'), type: 'jpeg', quality: 84, scale: 'css' });
 
   const swap = await table('nl-NL');
   swap.g.players[0].open = cards('5D 7D 10S'); swap.g.players[0].hand = cards('4H 6S AC');

@@ -27,7 +27,8 @@ page_only=no
 node "$here/test/sim.js"
 ssh "$H" install -d -m 0755 "$DIR/public"
 # Via a temporary name and mv, so the server never serves half a file.
-for f in public/index.html public/i18n.js; do
+for p in "$here"/public/*; do
+    f=public/${p##*/}
     scp -q "$here/$f" "$H:$DIR/$f.new"
     ssh "$H" "chmod a+r $DIR/$f.new && mv $DIR/$f.new $DIR/$f"
 done

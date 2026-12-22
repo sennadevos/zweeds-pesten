@@ -1,6 +1,7 @@
 #!/bin/bash
 # A person against a bot through the real server: the bot swaps, gets ready and
 # plays by itself; the person plays the lowest playable card. The game must end.
+# Before that: the files the server sends to browsers, search engines and link previews.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 BOT_SPEED=0.02 PORT=18098 node server.js >/dev/null 2>&1 & pid=$!
@@ -9,6 +10,20 @@ B=http://127.0.0.1:18098
 for _ in $(seq 50); do curl -sf $B/ >/dev/null && break; sleep .1; done
 # an address that is no valid URL is refused, and the server keeps running
 [ "$(curl -s -o /dev/null -w '%{http_code}' --path-as-is $B//)" = 400 ] || { echo "FAIL: bad address"; exit 1; }
+# what search engines and link previews read: the files, their types, and the tags in the page as served
+while read -r p type; do
+    got=$(curl -s -o /dev/null -w '%{http_code} %{content_type}' "$B/$p")
+    [[ $got = "200 $type"* && $(curl -sI "$B/$p" | head -1) = *" 200 "* ]] || { echo "FAIL: /$p: $got"; exit 1; }
+done <<'END'
+index.html text/html
+robots.txt text/plain
+sitemap.xml application/xml
+share.jpg image/jpeg
+END
+page=$(curl -s $B/)
+for tag in 'name="description"' 'rel="canonical"' 'property="og:title"' 'property="og:image" content="https://pesten.sennadevos.com/share.jpg"' 'name="twitter:card"'; do
+    [[ $page = *"$tag"* ]] || { echo "FAIL: no $tag in the page"; exit 1; }
+done
 node - <<'JS'
 const B = 'http://127.0.0.1:18098';
 const post = (p, b) => fetch(B + '/api/' + p, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
