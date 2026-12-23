@@ -11,7 +11,7 @@
 #   QUADLET       a local .container file to install as /etc/containers/systemd/$SERVICE.container
 #
 # The service must mount DEPLOY_DIR as the app and DEPLOY_DATA as DATA_DIR; see
-# the README for an example quadlet. A restart keeps running games: the server
+# docs/zweeds-pesten.container for an example. A restart keeps running games: the server
 # saves them on SIGTERM and reads them back at start, and open pages reconnect
 # by themselves. A page-only change needs no restart: open pages reload on the
 # next move.
@@ -27,7 +27,8 @@ page_only=no
 node "$here/test/sim.js"
 ssh "$H" install -d -m 0755 "$DIR/public"
 # Via a temporary name and mv, so the server never serves half a file.
-for f in public/index.html public/i18n.js; do
+for p in "$here"/public/*; do
+    f=public/${p##*/}
     scp -q "$here/$f" "$H:$DIR/$f.new"
     ssh "$H" "chmod a+r $DIR/$f.new && mv $DIR/$f.new $DIR/$f"
 done

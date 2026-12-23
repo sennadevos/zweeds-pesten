@@ -6,6 +6,7 @@ const { chromium } = require(process.env.PW || 'playwright-core');
 const { rooms, broadcast } = require('../server');
 const B = 'http://127.0.0.1:18095';
 const post = (p, b) => fetch(B + '/api/' + p, { method: 'POST', body: JSON.stringify(b) }).then((r) => r.json());
+const ok = (c, m) => { if (!c) throw new Error('FAIL: ' + m); console.log('ok:', m); };
 (async () => {
   const browser = await chromium.launch({ executablePath: process.argv[2], headless: true });
   const page = await (await browser.newContext({ locale: 'nl-NL', viewport: { width: 390, height: 844 } })).newPage();
@@ -29,6 +30,9 @@ const post = (p, b) => fetch(B + '/api/' + p, { method: 'POST', body: JSON.strin
   const sel = await page.$$eval('#hand .card.sel', (els) => els.length);
   await page.click('#hand .card[title="5 schoppen"]'); // allowed
   const sel2 = await page.$$eval('#hand .card.sel', (els) => els.length);
-  console.log({ brightness, err, selectedAfterRefuse: sel, selectedAfterValid: sel2, errors });
+  ok(brightness.every((f) => f === 'none'), 'no card is greyed out');
+  ok(err.includes('een 9 mag niet') && sel === 0, 'refused: ' + err);
+  ok(sel2 === 1, 'a card that fits can be selected');
+  ok(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
   await browser.close(); process.exit(0);
 })().catch((e) => { console.error(e); process.exit(1); });
