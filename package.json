@@ -10,7 +10,7 @@
     "zweeds-pesten",
     "server-sent-events"
   ],
-  "homepage": "https://pesten.sennadevos.com",
+  "homepage": "https://games.sennadevos.com/pesten/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/sennadevos/zweeds-pesten.git"

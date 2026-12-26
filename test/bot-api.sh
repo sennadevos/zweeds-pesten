@@ -16,12 +16,17 @@ while read -r p type; do
     [[ $got = "200 $type"* && $(curl -sI "$B/$p" | head -1) = *" 200 "* ]] || { echo "FAIL: /$p: $got"; exit 1; }
 done <<'END'
 index.html text/html
-robots.txt text/plain
-sitemap.xml application/xml
+moved.html text/html
+i18n.js text/javascript
 share.jpg image/jpeg
 END
 page=$(curl -s $B/)
-for tag in 'name="description"' 'rel="canonical"' 'property="og:title"' 'property="og:image" content="https://pesten.sennadevos.com/share.jpg"' 'name="twitter:card"'; do
+# the game can be hosted under a path, so the page asks for nothing from the root of the site
+if grep -nE "[\"'\`]/(api|[a-z0-9]+\.(js|jpg))" <<<"$page"; then echo "FAIL: an address from the root"; exit 1; fi
+# old invites keep the same link preview
+preview() { grep -E '^<(title|link rel="canonical"|meta (name="(description|twitter:)|property="og:))'; }
+[ "$(preview <<<"$page")" = "$(curl -s $B/moved.html | preview)" ] || { echo "FAIL: moved.html has another link preview"; exit 1; }
+for tag in 'name="description"' 'rel="canonical"' 'property="og:title"' 'property="og:image" content="https://games.sennadevos.com/pesten/share.jpg"' 'name="twitter:card"'; do
     [[ $page = *"$tag"* ]] || { echo "FAIL: no $tag in the page"; exit 1; }
 done
 node - <<'JS'

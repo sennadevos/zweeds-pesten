@@ -2,7 +2,7 @@
 
 A card game for 2 to 8 players: a Node server that holds the games and checks the rules, and one HTML page that draws the table. The page sends moves with HTTP POST and gets the new state back over server-sent events; there are no dependencies and there is no build step.
 
-Zweeds pesten is the Dutch version of the game called Shithead or Palace in English. Players can be people or bots, and the page is in English and Dutch. It runs at [pesten.sennadevos.com](https://pesten.sennadevos.com).
+Zweeds pesten is the Dutch version of the game called Shithead or Palace in English. Players can be people or bots, and the page is in English and Dutch. It runs at [games.sennadevos.com/pesten](https://games.sennadevos.com/pesten/).
 
 ## How it works
 
@@ -42,7 +42,7 @@ The server does not make the `DATA_DIR` folder itself. Without `DATA_DIR`, games
 | `bot.js` | Picks a bot's move and how long it waits |
 | `public/index.html` | The page: HTML, CSS and JavaScript in one file |
 | `public/i18n.js` | All text in English and Dutch |
-| `public/robots.txt`, `public/sitemap.xml` | Tell search engines which address to read |
+| `public/moved.html` | What the old address serves: sends players on with their seat |
 | `public/share.jpg` | The picture in link previews, made by `docs/pictures.js` |
 | `deploy.sh` | Copies the files to a server over SSH and restarts the service |
 | `test/` | Tests |
@@ -87,6 +87,8 @@ The `test/ui-*.js` tests use a browser. They need [`playwright-core`](https://ww
 PW=<path to playwright-core> node test/ui-swap-bot.js <chromium>
 ```
 
+`test/ui-moved.js` tests the game under a path and the forward from the old address.
+
 `test/shots.js` and `docs/pictures.js`, which make pictures, run the same way.
 
 ## Hosting
@@ -98,11 +100,35 @@ DEPLOY_HOST=root@your-server QUADLET=docs/zweeds-pesten.container ./deploy.sh
 DEPLOY_HOST=root@your-server ./deploy.sh --page   # only public/, no restart
 ```
 
-The address `https://pesten.sennadevos.com` is written in the head of `public/index.html`, in `public/robots.txt` and in `public/sitemap.xml`. Change it there if you run the game at another address.
+The page only uses relative addresses, so the game can have an address of its own or sit under a path. Under a path the proxy must take the path off, for example with Caddy:
+
+```
+games.example.com {
+	redir /pesten /pesten/
+	handle_path /pesten/* {
+		reverse_proxy localhost:8082
+	}
+}
+```
+
+The address `https://games.sennadevos.com/pesten/` is written in the head of `public/index.html` and in `public/moved.html`, and the link to the page with all games (`https://games.sennadevos.com/`) on the start screen in `public/index.html`. Change them there if you run the game at another address. That page with all games also has the `robots.txt` and `sitemap.xml`. If it has saved a language in `localStorage` as `games:lang`, the game uses that until you choose one in the game.
+
+### The old address
+
+The game was at `https://pesten.sennadevos.com` before. That address has to keep working for shared invites and for players in the middle of a game, whose seat is in the browser's storage for that address. So there the proxy serves `public/moved.html` for `/` and passes everything else (`/api/`, `/share.jpg`) to the game server:
+
+```
+pesten.example.com {
+	rewrite / /moved.html
+	reverse_proxy localhost:8082
+}
+```
+
+`moved.html` sends the browser to the new address with the game code, seats, name and settings after the `#`, which browsers do not send to a server. `takeOver()` in `index.html` takes them out of the address bar and saves what is valid and not there yet.
 
 ## Status
 
-The game works. It runs at https://pesten.sennadevos.com for as long as it's being played.
+The game works. It runs at https://games.sennadevos.com/pesten/ for as long as it's being played.
 
 ## License
 

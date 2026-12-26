@@ -78,6 +78,7 @@
       // page
       tagline: () => 'Het kaartspel, online met z\'n tweeën of meer',
       yourName: () => 'Je naam',
+      allGames: () => 'Alle spellen',
       namePh: () => 'Naam',
       newGame: () => 'Nieuw spel',
       joinCode: (p) => `Meedoen met spel ${p.code}`,
@@ -209,6 +210,7 @@
       removeBot: () => 'Remove',
       tagline: () => 'The Dutch card game, online for two or more',
       yourName: () => 'Your name',
+      allGames: () => 'All games',
       namePh: () => 'Name',
       newGame: () => 'New game',
       joinCode: (p) => `Join game ${p.code}`,

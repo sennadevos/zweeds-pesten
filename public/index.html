@@ -8,12 +8,12 @@
 <!-- For search engines and link previews, which do not run the script below: Dutch and English in one text.
      No og:url: an app that opens that address instead of the shared one would lose the game code after the #. -->
 <meta name="description" content="Kaartspel voor 2 tot 8 spelers, online tegen mensen of bots, zonder account. In English: Shithead or Palace, a card game for 2 to 8 people or bots.">
-<link rel="canonical" href="https://pesten.sennadevos.com/">
+<link rel="canonical" href="https://games.sennadevos.com/pesten/">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Zweeds pesten">
 <meta property="og:title" content="Zweeds pesten (Shithead, Palace) online">
 <meta property="og:description" content="Kaartspel voor 2 tot 8 spelers, mensen of bots. A card game for 2 to 8 players, people or bots.">
-<meta property="og:image" content="https://pesten.sennadevos.com/share.jpg">
+<meta property="og:image" content="https://games.sennadevos.com/pesten/share.jpg">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
@@ -21,9 +21,32 @@
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="Zweeds pesten (Shithead, Palace) online">
 <meta name="twitter:description" content="Kaartspel voor 2 tot 8 spelers, mensen of bots. A card game for 2 to 8 players, people or bots.">
-<meta name="twitter:image" content="https://pesten.sennadevos.com/share.jpg">
+<meta name="twitter:image" content="https://games.sennadevos.com/pesten/share.jpg">
 <script type="application/ld+json">
-{ "@context": "https://schema.org", "@type": "WebSite", "name": "Zweeds pesten", "alternateName": ["Shithead", "Palace", "pesten.sennadevos.com"], "url": "https://pesten.sennadevos.com/" }
+{ "@context": "https://schema.org", "@type": "WebSite", "name": "Zweeds pesten", "alternateName": ["Shithead", "Palace"], "url": "https://games.sennadevos.com/pesten/" }
+</script>
+<script>
+  // The old address (moved.html) sends saved seats and settings along in the link: #CODE&seat=CODE.token&name=...
+  // Take them out of the address bar and keep the valid ones, but never replace what this browser already has.
+  function takeOver() {
+    const [code, ...rest] = location.hash.slice(1).split('&');
+    if (!rest.length) return;
+    history.replaceState(null, '', location.pathname + (/^[A-Za-z]{6}$/.test(code) ? '#' + code.toUpperCase() : ''));
+    const sent = new URLSearchParams(rest.join('&'));
+    const keep = (key, value, shape) => {
+      if (shape.test(value || '') && localStorage.getItem('zp:' + key) === null) localStorage.setItem('zp:' + key, value);
+    };
+    try {
+      for (const seat of sent.getAll('seat').slice(0, 200)) { // a server holds at most 200 games
+        const [game, token] = seat.split('.');
+        if (/^[A-Z]{6}$/.test(game)) keep(game, token, /^[0-9a-f]{32}$/);
+      }
+      keep('name', sent.get('name'), /^[^\u0000-\u001f]{1,20}$/);
+      keep('lang', sent.get('lang'), /^(nl|en)$/);
+      keep('bots', sent.get('bots'), /^[1-7]$/);
+    } catch { /* storage is full or blocked */ }
+  }
+  takeOver();
 </script>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='18' y='8' width='64' height='86' rx='9' fill='white' stroke='%23222' stroke-width='3'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='%23c81e1e'>♥</text></svg>">
 <style>
@@ -76,7 +99,9 @@
 
   /* ---------- home + lobby ---------- */
   .center { max-width: 400px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 20px 40px; }
-  .top-right { display: flex; justify-content: flex-end; gap: 8px; }
+  .top-right { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
+  .all-games { margin-right: auto; padding: 4px 0; font-size: 14px; color: var(--muted); text-decoration: none; }
+  .all-games:hover, .all-games:focus-visible { color: var(--ink); text-decoration: underline; }
   .hero { position: relative; height: calc(calc(var(--cw) * 1.4) + 30px); margin: 18px auto 4px; width: 220px; }
   .hero .card { position: absolute; left: 50%; top: 10px; transform-origin: 50% 120%; }
   h1 { font: 700 34px/1.1 Georgia, "Times New Roman", serif; text-align: center; margin: 8px 0 4px; letter-spacing: .3px; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
@@ -266,7 +291,7 @@
 <!-- home -->
 <div class="screen" id="home">
   <div class="center">
-    <div class="top-right"><span class="lang" data-lang></span></div>
+    <div class="top-right"><a class="all-games" href="https://games.sennadevos.com/">‹ <span data-t="allGames"></span></a><span class="lang" data-lang></span></div>
     <div class="hero" id="hero"></div>
     <h1>Zweeds pesten</h1>
     <p class="tagline" data-t="tagline"></p>
@@ -361,7 +386,9 @@ const SUITS = { S: '♠', H: '♥', D: '♦', C: '♣' };
 const COURT = { 11: '♞', 12: '♛', 13: '♚' };
 const BADGE = { 2: '↺', 3: '◌', 7: '↓', 10: '🔥' };
 
-let lang = localStorage.getItem('zp:lang') || ((navigator.language || '').toLowerCase().startsWith('nl') ? 'nl' : 'en');
+// The language chosen here, else the one chosen on the page with all games, else the browser's.
+let lang = [localStorage.getItem('zp:lang'), localStorage.getItem('games:lang')].find((l) => I18N.LANGS.includes(l))
+  || ((navigator.language || '').toLowerCase().startsWith('nl') ? 'nl' : 'en');
 const T = (k, p) => I18N.t(lang, k, p);
 
 let room = null, token = null, es = null, state = null, myBuild = null;
@@ -402,7 +429,7 @@ function setLang(l) {
 }
 
 async function post(path, body) {
-  const res = await fetch('/api/' + path, {
+  const res = await fetch('api/' + path, {
     method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body),
   }).catch(() => null);
   const data = res ? await res.json().catch(() => null) : null;
@@ -443,7 +470,7 @@ function saveSession() {
 function connect() {
   if (es) es.close();
   $('game-code').textContent = room;
-  es = new EventSource(`/api/events?room=${encodeURIComponent(room)}&token=${encodeURIComponent(token)}`);
+  es = new EventSource(`api/events?room=${encodeURIComponent(room)}&token=${encodeURIComponent(token)}`);
   es.onmessage = (e) => {
     const s = JSON.parse(e.data);
     // A new version of the page is out: load it (the game itself carries on).
@@ -455,7 +482,7 @@ function connect() {
     $('status').textContent = T('reconnecting');
     if (mine.readyState !== EventSource.CLOSED) return; // the browser retries by itself
     // Forget the game only when the server says it is gone.
-    const res = await fetch('/api/check', { method: 'POST', body: JSON.stringify({ room, token }) }).catch(() => null);
+    const res = await fetch('api/check', { method: 'POST', body: JSON.stringify({ room, token }) }).catch(() => null);
     if (es !== mine) return;
     if (res && res.status === 404) {
       localStorage.removeItem('zp:' + room);
@@ -840,6 +867,7 @@ function boot() {
   else showHome();
 }
 window.addEventListener('hashchange', () => {
+  takeOver();
   if (location.hash.slice(1).toUpperCase() !== room) { if (es) es.close(); room = null; state = null; boot(); }
 });
 boot();
