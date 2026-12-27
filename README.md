@@ -128,7 +128,7 @@ pesten.example.com {
 
 ## Status
 
-The game works. It runs at https://games.sennadevos.com/pesten/ for as long as it's being played.
+The game works and is live at https://games.sennadevos.com/pesten/.
 
 ## License
 
