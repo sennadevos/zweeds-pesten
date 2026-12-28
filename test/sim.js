@@ -71,6 +71,26 @@ console.log('ok, turns', turns, 'endless games', loops);
   console.log('jump ok');
 }
 
+// taking the pile: everyone sees whose it is, and only the rank of a face-down card
+{
+  const s = g.create(); for (const n of ['a', 'b', 'c']) g.addPlayer(s, n);
+  g.act(s, 1, { type: 'start' }); for (const p of s.players) g.act(s, p.id, { type: 'ready' });
+  const c = (id, r) => ({ id, r, s: 'S' });
+  s.turn = 0; s.deck = []; s.pile = [c(901, 5), c(902, 13)];
+  s.players[0].hand = [c(903, 4)];
+  Object.assign(s.players[1], { hand: [], open: [], blind: [c(904, 6), c(905, 8)] });
+  ok(g.act(s, 1, { type: 'pickup' }) === null, 'pick up');
+  const { take } = g.view(s, 3);
+  ok(take.by === 1 && take.n === 2 && take.flipped === null && take.cards.map((x) => x.id).join() === '901,902', 'everyone sees who takes which pile');
+  s.pile = [c(906, 9)];
+  ok(g.act(s, 2, { type: 'blind', index: 0 }) === null, 'flip');
+  const v = g.view(s, 3).take;
+  ok(v.by === 2 && v.n === 2 && v.flipped === 6 && v.id !== take.id && !JSON.stringify(g.view(s, 3)).includes('904'), 'of the face-down card only the rank');
+  g.act(s, 3, { type: 'play', cards: [s.players[2].hand[0].id] });
+  ok(g.view(s, 1).take === null, 'the next move ends it');
+  console.log('take ok');
+}
+
 // bot names: random, and never two the same in one game
 {
   const firsts = new Set();

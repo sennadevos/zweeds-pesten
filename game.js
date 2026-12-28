@@ -23,11 +23,14 @@ const crypto = require('crypto');
 
 const MAX_PLAYERS = 8;
 const BURN_MS = 1500; // how long everyone sees a burned pile before it goes
+const TAKE_MS = 1500; // how long everyone sees who takes the pile
+const FLIP_MS = 700; // and first the face-down card that did not fit
+const LAST_MS = 2000; // how long everyone sees the last card of a round before the result
 // Messages and refusals are {k, ...params}; public/i18n.js turns them into text.
 const M = (k, params) => ({ k, ...params });
 
 function create() {
-  return { phase: 'lobby', players: [], deck: [], pile: [], burned: 0, burn: null, turn: 0, log: [], nextPlayer: 1, loserId: null, seq: 0 };
+  return { phase: 'lobby', players: [], deck: [], pile: [], burned: 0, burn: null, take: null, last: null, turn: 0, log: [], nextPlayer: 1, loserId: null, seq: 0 };
 }
 
 function addPlayer(g, name, bot = false) {
@@ -104,6 +107,8 @@ function deal(g) {
   g.pile = [];
   g.burned = 0;
   g.burn = null;
+  g.take = null;
+  g.last = null;
   g.phase = 'swap';
   const loserIdx = g.players.findIndex((p) => p.id === g.loserId);
   g.turn = loserIdx >= 0 ? loserIdx : crypto.randomInt(g.players.length);
@@ -258,9 +263,12 @@ function act(g, id, a) {
 
 function pickUp(g, p, extra) {
   const n = g.pile.length + extra.length;
+  // Only to show it, until the next move. Of the face-down card everyone may know
+  // the rank (it is in the messages) but not the suit; its id would give that away.
+  g.take = { id: g.seq + 1, by: p.id, cards: g.pile.slice(-6), flipped: extra.length ? extra[0].r : null, n, ms: TAKE_MS + (extra.length ? FLIP_MS : 0) };
+  g.burn = null;
   p.hand = sortCards(p.hand.concat(g.pile, extra));
   g.pile = [];
-  g.burn = null;
   log(g, M('picksUp', { name: p.name, n }));
   nextTurn(g);
   g.seq++;
@@ -269,6 +277,7 @@ function pickUp(g, p, extra) {
 function place(g, idx, cards) {
   const p = g.players[idx];
   g.burn = null;
+  g.take = null;
   g.pile.push(...cards);
   let again = false;
   const rank = cards[0].r;
@@ -292,6 +301,7 @@ function place(g, idx, cards) {
     const left = g.players.filter((x) => !x.out);
     if (left.length <= 1) {
       g.phase = 'over';
+      if (!g.burn) g.last = { id: g.seq + 1, ms: LAST_MS };
       g.loserId = left.length ? left[0].id : null;
       if (left.length) log(g, M('loses', { name: left[0].name }));
       g.seq++;
@@ -330,6 +340,8 @@ function view(g, meId) {
     deck: g.deck.length,
     burned: g.burned,
     burn: g.burn || null,
+    take: g.take || null,
+    last: g.last || null,
     pile: g.pile.slice(-6),
     pileCount: g.pile.length,
     effective: top,

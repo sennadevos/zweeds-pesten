@@ -100,19 +100,20 @@ function broadcast(room) {
  *  time counts from the last change to the game: any move restarts it, so a
  *  window to jump in is always the full length. A reconnect changes nothing. */
 function scheduleBots(room) {
-  const { burn } = room.game;
-  if (burn && burn.id !== room.burnId) {
-    room.burnId = burn.id;
-    room.burnEnds = Math.max(Date.now(), room.burnEnds || 0) + burn.ms;
+  const shown = room.game.burn || room.game.take || room.game.last;
+  if (shown && shown.id !== room.shownId) {
+    room.shownId = shown.id;
+    room.shownEnds = Math.max(Date.now(), room.shownEnds || 0) + shown.ms;
   }
   if (room.botTimer && room.botSeq === room.game.seq) return;
   clearTimeout(room.botTimer); room.botTimer = null;
   const first = bot.nextMove(room.game);
   if (!first) return;
-  // Pages show a burned pile for a moment, and a move made meanwhile only after
-  // that. The think time for such a move starts when people can see it.
-  const showing = Math.max(0, (room.burnEnds || 0) - Date.now());
-  const delay = burn ? Math.max(first.delay, showing) : first.delay + showing;
+  // Pages show for a moment how a pile is burned or taken, and the last card of a
+  // round, and a move made meanwhile only after that. The think time for such a
+  // move starts when people can see it.
+  const showing = Math.max(0, (room.shownEnds || 0) - Date.now());
+  const delay = shown ? Math.max(first.delay, showing) : first.delay + showing;
   room.botSeq = room.game.seq;
   room.botTimer = setTimeout(() => {
     room.botTimer = null;

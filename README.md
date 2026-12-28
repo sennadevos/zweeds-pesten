@@ -16,7 +16,9 @@ What happens when you play a card:
 4. If it is allowed, `act()` changes the game. The server then sends every connected player a new view of it over `GET /api/events`. Each player gets their own view: of someone else's hand you only get the number of cards.
 5. The page redraws the table from that view. The view also lists which cards you may play, so the page does not work that out itself.
 6. If the move burned the pile (a 10, or four of a kind), the pile is already empty in the game, but the view also has the burned cards (`burn`). The page keeps them on the table for 1.5 seconds, `BURN_MS` in `game.js`. Views that arrive meanwhile wait until then, except on the page of the player who plays on: there the pile goes at once.
-7. If it is a bot's turn, `bot.js` picks its move and a waiting time of up to 4 seconds, counted from when the pages show the last move. The server then plays it through the same `act()`.
+7. If someone took the pile, the view says who, and which cards (`take`). The page shows those cards going from the pile to that player, with the number of cards, for 1.5 seconds (`TAKE_MS`). If a face-down card did not fit, it first lands on the pile, which takes 0.7 seconds more (`FLIP_MS`); the others get its rank but not its suit. A browser that asks for reduced motion shows the same without movement. Views that arrive meanwhile wait, except on the page of someone who plays on.
+8. If the move ended the round, the last card stays on the table for 2 seconds (`last`, `LAST_MS`) before the result takes the place of the piles. If that card burned the pile, the burned pile is shown instead, as in step 6.
+9. If it is a bot's turn, `bot.js` picks its move and a waiting time of up to 4 seconds, counted from when the pages show the last move. The server then plays it through the same `act()`.
 
 The server sends messages as codes, not as text. The page turns them into English or Dutch, so players in one game can use different languages.
 
@@ -94,7 +96,9 @@ PW=<path to playwright-core> node test/ui-swap-bot.js <chromium>
 
 `test/ui-fit.js` checks in a browser that the game fits the window: at three window sizes, with 2 and with 8 players, it goes through every screen, and fails if anything scrolls, sticks out, is cut off, covers something else or is too small to tap; it also deals very large hands. `ALL=1` does twelve sizes and more numbers of players, which takes 10 minutes or more. `BROWSER=firefox` or `webkit`, `SIZE=390x664` and `ONLY=<screen>` limit or change what it runs, and `OUT=<dir>` saves the screens. `test/fit.js` holds the checks and is the same file in the three games.
 
-`test/ui-burn.js` tests that everyone sees a burned pile before it goes: played by a person and by a bot, when someone plays on at once, and at the end of a round.
+`test/ui-burn.js` tests that everyone sees a burned pile before it goes: played by a person and by a bot, when someone plays on at once, and at the end of a round. It also tests that the last card of a round is seen before the result.
+
+`test/ui-take.js` tests that everyone sees who takes the pile, with 8 players, on a phone and in a wide window: by a person and by a bot, with a face-down card that does not fit, when the next player plays on at once, after a reconnect and with reduced motion.
 
 `test/ui-moved.js` tests the game under a path and the forward from the old address.
 

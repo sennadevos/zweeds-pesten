@@ -41,7 +41,7 @@ const cards = (...ranks) => ranks.map((r, i) => ({ id: id++, r, s: 'SHDC'[i % 4]
   while (g.phase !== 'play') await ann.waitForTimeout(50);
 
   const deal = async (turn, pile, ...hands) => {
-    Object.assign(g, { phase: 'play', turn, pile: cards(...pile), burn: null, burned: 0, deck: [], loserId: null });
+    Object.assign(g, { phase: 'play', turn, pile: cards(...pile), burn: null, take: null, last: null, burned: 0, deck: [], loserId: null });
     g.players.forEach((p, i) => Object.assign(p, { hand: cards(...hands[i]), open: cards(12, 13, 14), blind: cards(4, 5, 6), out: false, place: 0 }));
     g.seq++; broadcast(room);
     const last = g.pile[g.pile.length - 1].r;
@@ -115,6 +115,37 @@ const cards = (...ranks) => ranks.map((r, i) => ({ id: id++, r, s: 'SHDC'[i % 4]
   await shot('last-10');
   ms = await saw(ben, '5 9 10', 'over'); ok(g.phase === 'over' && long(ms), `the 10 that ends the round stays, then the result (${ms} ms)`);
   await shot('result');
+
+
+  // The last card of a round without a burn: played by a person, by a bot, and turned over by a bot.
+  const nobody = { hand: [], open: [], blind: [] }, out = (i) => Object.assign(g.players[i], { ...nobody, out: true, place: 1 });
+  await deal(0, [5, 9], [13], [4, 5, 6], [4, 5, 6]);
+  Object.assign(g.players[0], { open: [], blind: [] }); out(2); g.seq++; broadcast(room);
+  await play(ann, 'K', 1);
+  await shot('last-card');
+  const last = (t) => t > 1850 && t < 2450;
+  for (const [n, p] of [['their own', ann], ["another's", ben]]) { const t = await saw(p, '5 9 K', '5 9 Kover'); ok(g.phase === 'over' && last(t), `a person's last card stays on ${n} table, then the result (${t} ms)`); }
+  await ben.reload(); await ben.waitForSelector('#game.on'); await ben.waitForTimeout(200);
+  ok(await ben.evaluate(() => !!document.querySelector('#felt.over')), 'opening the page later shows the result at once');
+  for (const [what, own, card] of [["a bot's last card", { hand: cards(12), open: [], blind: [] }, 'Q'], ["a bot's last face-down card", { ...nobody, blind: cards(14) }, 'A']]) {
+    await deal(2, [5, 9], [4, 5, 6], [4, 5, 6], [4, 5, 6]);
+    Object.assign(g.players[2], own); out(1); g.seq++; broadcast(room);
+    for (const [n, p] of [['the loser', ann], ['who is out', ben]]) { const t = await saw(p, `5 9 ${card}`, `5 9 ${card}over`); ok(last(t), `${what} stays, for ${n} (${t} ms)`); }
+  }
+  await deal(2, [5, 9], [4, 5, 6], [4, 5, 6], [4, 5, 6]);
+  Object.assign(g.players[2], { hand: cards(10), open: [], blind: [] }); out(1); g.seq++; broadcast(room);
+  ms = await saw(ann, '5 9 10', 'over'); ok(long(ms), `a bot's last card that burns the pile stays (${ms} ms)`);
+
+  // who is out while the others play on: the last card lies on the pile like any other
+  await deal(0, [5, 9], [13], [4, 5, 6], [4, 5, 6]);
+  Object.assign(g.players[0], { open: [], blind: [] }); g.seq++; broadcast(room);
+  await play(ann, 'K', 1); await ann.waitForTimeout(1000);
+  await shot('out');
+  for (const p of [ann, ben]) ok(g.phase === 'play' && await p.evaluate(() => seen[seen.length - 1].what) === '5 9 K', 'out while the others play on: the last card stays on the pile');
+  await deal(0, [5, 9], [10], [4, 5, 6], [4, 5, 6]);
+  Object.assign(g.players[0], { open: [], blind: [] }); g.seq++; broadcast(room);
+  await play(ann, 10, 1);
+  for (const p of [ann, ben]) { const t = await saw(p, '5 9 10', ''); ok(long(t), `and one that burns the pile stays too (${t} ms)`); }
 
   ok(errors.length === 0, 'no page errors ' + JSON.stringify(errors));
   await browser.close(); process.exit(0);
