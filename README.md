@@ -1,6 +1,6 @@
 # Zweeds pesten
 
-A card game for 2 to 8 players: a Node server that holds the games and checks the rules, and one HTML page that draws the table. The page sends moves with HTTP POST and gets the new state back over server-sent events; there are no dependencies and there is no build step.
+A card game to play alone against bots, or with 2 to 8 players: a Node server that holds the games and checks the rules, and one HTML page that draws the table. The page sends moves with HTTP POST and gets the new state back over server-sent events; there are no dependencies and there is no build step.
 
 Zweeds pesten is the Dutch version of the game called Shithead or Palace in English. Players can be people or bots, and the page is in English and Dutch. It runs at [games.sennadevos.com/pesten](https://games.sennadevos.com/pesten/).
 

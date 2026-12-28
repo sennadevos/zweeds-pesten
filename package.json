@@ -1,7 +1,7 @@
 {
   "name": "zweeds-pesten",
   "version": "1.0.0",
-  "description": "The card game Zweeds pesten (Shithead, Palace) for 2 to 8 players and bots: a Node server and one HTML page.",
+  "description": "The card game Zweeds pesten (Shithead, Palace) alone against bots, or with 2 to 8 players: a Node server and one HTML page.",
   "keywords": [
     "card-game",
     "multiplayer",
