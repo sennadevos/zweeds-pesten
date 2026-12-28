@@ -137,7 +137,7 @@ pesten.example.com {
 
 ## Status
 
-The game works and is live at https://games.sennadevos.com/pesten/. Not live yet: keeping a burned pile on the table for a moment (2026-12-28).
+The game works and is live at https://games.sennadevos.com/pesten/.
 
 ## License
 
