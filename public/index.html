@@ -502,6 +502,8 @@ let selected = [];          // card ids selected (play) or one id (swap)
 let selectedFrom = null;    // 'hand' | 'open'
 let lastPileTopId = null, lastBurned = null;
 let wasMyTurn = false;
+let burnTimer = null;       // set while a burned pile is still shown
+let waiting = [];           // views that came in meanwhile
 
 function show(id) {
   for (const s of document.querySelectorAll('.screen')) s.classList.toggle('on', s.id === id);
@@ -660,7 +662,8 @@ function connect() {
     const s = JSON.parse(e.data);
     // A new version of the page is out: load it (the game itself carries on).
     if (s.build) { if (myBuild === null) myBuild = s.build; else if (s.build !== myBuild) return location.reload(); }
-    state = s; render();
+    if (burnTimer) return waiting.push(s);
+    take(s); render();
   };
   const mine = es;
   es.onerror = async () => {
@@ -671,7 +674,7 @@ function connect() {
     if (es !== mine) return;
     if (res && res.status === 404) {
       localStorage.removeItem('zp:' + room);
-      room = null; token = null; state = null; es = null;
+      room = null; token = null; state = null; es = null; forgetBurn();
       history.replaceState(null, '', location.pathname);
       showHome(T('gameGone'));
     } else {
@@ -679,6 +682,21 @@ function connect() {
     }
   };
 }
+
+// ---- a burned pile stays for a moment ----
+/** Makes s the state. If the pile was just burned, the burned cards stay on the table for s.burn.ms. */
+function take(s) {
+  const burned = state && s.burn && s.burn.id !== state.burn?.id;
+  state = s;
+  if (burned && !document.hidden) burnTimer = setTimeout(endBurn, s.burn.ms);
+}
+/** The burned pile goes, and what happened meanwhile is shown, up to the next burn. */
+function endBurn() {
+  clearTimeout(burnTimer); burnTimer = null;
+  while (waiting.length && !burnTimer) take(waiting.shift());
+  render();
+}
+function forgetBurn() { clearTimeout(burnTimer); burnTimer = null; waiting = []; }
 
 function showHome(err) {
   const code = (location.hash || '').slice(1).toUpperCase();
@@ -772,6 +790,7 @@ function flashErr(text, errId = 'game-err') {
 
 async function action(body, errId = 'game-err') {
   $(errId).textContent = '';
+  if (burnTimer) endBurn(); // whoever plays on has seen it
   try { await post('act', { room, token, ...body }); }
   catch (e) { flashErr(e.message, errId); }
 }
@@ -817,30 +836,32 @@ function render() {
   if (s.deck) { const b = cardEl(null); b.classList.add('stacked'); deck.appendChild(b); }
   else deck.appendChild(emptySlot(T('empty')));
   $('deck-label').textContent = T('deck', { n: s.deck });
+  const burn = burnTimer ? s.burn : null; // still showing the burned pile
+  const shown = burn ? burn.cards : s.pile, burned = burn ? s.burned - burn.n : s.burned;
   const pile = $('pile'); pile.innerHTML = '';
-  if (!s.pile.length) pile.appendChild(emptySlot(s.burned ? T('burnedWord') : T('pileWord')));
-  s.pile.forEach((c, i) => {
+  if (!shown.length) pile.appendChild(emptySlot(burned ? T('burnedWord') : T('pileWord')));
+  shown.forEach((c, i) => {
     const el = cardEl(c);
     el.style.left = `calc(var(--cw) * ${i * .18})`;
     el.style.rotate = (((c.id * 37) % 13) - 6) + 'deg';
-    if (i === s.pile.length - 1 && c.id !== lastPileTopId) el.classList.add('new');
+    if (i === shown.length - 1 && c.id !== lastPileTopId) el.classList.add('new');
     pile.appendChild(el);
   });
-  if (lastBurned !== null && s.burned > lastBurned) {
+  if (lastBurned !== null && burned > lastBurned) {
     const f = document.createElement('div'); f.className = 'flame'; f.textContent = '🔥'; pile.appendChild(f);
   }
-  lastBurned = s.burned;
-  lastPileTopId = s.pile.length ? s.pile[s.pile.length - 1].id : null;
-  $('pile-label').textContent = T('pile', { n: s.pileCount }) + (s.burned ? ' · ' + T('burnedN', { n: s.burned }) : '');
+  lastBurned = burned;
+  lastPileTopId = shown.length ? shown[shown.length - 1].id : null;
+  $('pile-label').textContent = T('pile', { n: burn ? burn.n : s.pileCount }) + (burned ? ' · ' + T('burnedN', { n: burned }) : '');
 
   const e = s.effective;
-  $('hint').innerHTML = s.phase !== 'play' ? '' :
+  $('hint').innerHTML = burn ? `<span class="seven">🔥 ${T('burnedWord')}</span>` : s.phase !== 'play' ? '' :
     !e || e.r === 2 ? `<span class="free">${T('anything')}</span>` :
     e.r === 7 ? `<span class="seven">↓ ${T('sevenOrLower')}</span>` :
     `<span>↑ ${T('orHigher', { r: e.r })}</span>`;
 
   // result
-  const over = s.phase === 'over', res = $('result');
+  const over = s.phase === 'over' && !burn, res = $('result');
   $('felt').classList.toggle('over', over);
   res.style.fontSize = '';
   if (over) {
@@ -1071,7 +1092,7 @@ function boot() {
 }
 window.addEventListener('hashchange', () => {
   takeOver();
-  if (location.hash.slice(1).toUpperCase() !== room) { if (es) es.close(); room = null; state = null; boot(); }
+  if (location.hash.slice(1).toUpperCase() !== room) { if (es) es.close(); room = null; state = null; forgetBurn(); boot(); }
 });
 boot();
 document.addEventListener('visibilitychange', () => {

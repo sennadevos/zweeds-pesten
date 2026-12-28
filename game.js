@@ -22,11 +22,12 @@
 const crypto = require('crypto');
 
 const MAX_PLAYERS = 8;
+const BURN_MS = 1500; // how long everyone sees a burned pile before it goes
 // Messages and refusals are {k, ...params}; public/i18n.js turns them into text.
 const M = (k, params) => ({ k, ...params });
 
 function create() {
-  return { phase: 'lobby', players: [], deck: [], pile: [], burned: 0, turn: 0, log: [], nextPlayer: 1, loserId: null, seq: 0 };
+  return { phase: 'lobby', players: [], deck: [], pile: [], burned: 0, burn: null, turn: 0, log: [], nextPlayer: 1, loserId: null, seq: 0 };
 }
 
 function addPlayer(g, name, bot = false) {
@@ -102,6 +103,7 @@ function deal(g) {
   g.deck = cards;
   g.pile = [];
   g.burned = 0;
+  g.burn = null;
   g.phase = 'swap';
   const loserIdx = g.players.findIndex((p) => p.id === g.loserId);
   g.turn = loserIdx >= 0 ? loserIdx : crypto.randomInt(g.players.length);
@@ -258,6 +260,7 @@ function pickUp(g, p, extra) {
   const n = g.pile.length + extra.length;
   p.hand = sortCards(p.hand.concat(g.pile, extra));
   g.pile = [];
+  g.burn = null;
   log(g, M('picksUp', { name: p.name, n }));
   nextTurn(g);
   g.seq++;
@@ -265,6 +268,7 @@ function pickUp(g, p, extra) {
 
 function place(g, idx, cards) {
   const p = g.players[idx];
+  g.burn = null;
   g.pile.push(...cards);
   let again = false;
   const rank = cards[0].r;
@@ -272,6 +276,8 @@ function place(g, idx, cards) {
   for (let i = g.pile.length - 1; i >= 0 && g.pile[i].r === rank; i--) same++;
   if (rank === 10 || same >= 4) {
     g.burned += g.pile.length;
+    // Only to show it: for the rules the pile is gone. The next move clears it.
+    g.burn = { id: g.seq + 1, cards: g.pile.slice(-6), n: g.pile.length, ms: BURN_MS };
     g.pile = [];
     again = true;
     log(g, rank === 10 ? M('burn10') : M('burnFour', { r: rank }));
@@ -323,6 +329,7 @@ function view(g, meId) {
     turn: cur ? cur.id : null,
     deck: g.deck.length,
     burned: g.burned,
+    burn: g.burn || null,
     pile: g.pile.slice(-6),
     pileCount: g.pile.length,
     effective: top,

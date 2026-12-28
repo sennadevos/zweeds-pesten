@@ -60,7 +60,14 @@ console.log('ok, turns', turns, 'endless games', loops);
   ok(g.act(s, 2, { type: 'play', cards: [907] }) !== null, 'jump with 3 refused (b)');
   ok(g.act(s, 3, { type: 'play', cards: [904, 905] }) === null, 'jump accepted');
   ok(s.pile.length === 0 && s.turn === 2, 'pile burned, jumper plays again');
+  const { burn } = g.view(s, 1);
+  ok(burn.n === 5 && burn.cards.map((x) => x.id).join() === '901,902,903,904,905', 'everyone gets the burned cards');
   ok(g.view(s, 2).jumpable.length === 0, 'no jump on empty pile');
+  s.players[2].hand = [c(908, 10), c(909, 4), c(910, 5)];
+  g.act(s, 3, { type: 'play', cards: [908] });
+  ok(g.view(s, 1).burn.cards[0].id === 908 && g.view(s, 1).burn.id !== burn.id, 'a 10 is a new burn');
+  g.act(s, 3, { type: 'play', cards: [909] });
+  ok(g.view(s, 1).burn === null, 'the next move ends it');
   console.log('jump ok');
 }
 

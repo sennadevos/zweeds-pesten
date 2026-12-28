@@ -53,7 +53,7 @@ const tap = (page, q) => page.$eval(q, (el) => el.click());
     await tap(page, '#hand .card'); await run('swap picked', { own });
     await show('waiting for the others', () => { me.ready = true; if (others[1]) others[1].ready = true; });
     const play = (o) => () => {
-      Object.assign(g, { phase: 'play', turn: 0, burned: 0, pile: cards(4, 9, 9, 12, 13, 13), deck: g.deck.slice(0, 9) });
+      Object.assign(g, { phase: 'play', turn: 0, burned: 0, burn: null, pile: cards(4, 9, 9, 12, 13, 13), deck: g.deck.slice(0, 9) });
       Object.assign(me, { ready: true, out: false, open: cards(10, 13, 14), blind, hand: [] });
       for (const p of others) Object.assign(p, { ready: true, out: false, open: cards(10, 12, 8), blind, hand: hand(3 + p.id * 2) });
       g.log.push({ k: 'blindMiss', name: NAMES[0], r: 12 });
@@ -62,6 +62,10 @@ const tap = (page, q) => page.$eval(q, (el) => el.click());
     for (const k of [1, 3, 8, 14, 22, 36, 54]) await show(`hand of ${k}`, play(() => { me.hand = hand(k); }));
     await tap(page, '#hand .card:nth-child(46)'); await run('hand of 54 picked', { own });
     await show('pile goes', play(() => { me.hand = hand(5); g.pile = []; g.burned = 14; }));
+    // the burned pile, kept on the table until endBurn()
+    const burn = (...ranks) => { const pile = cards(...ranks); Object.assign(g, { pile: [], burned: 14, burn: { id: g.seq + 1, cards: pile, n: 14, ms: 1e6 } }); };
+    await show('pile burns', play(() => { me.hand = hand(5); burn(4, 5, 9, 9, 9, 9); }));
+    await page.evaluate(() => endBurn());
     await show('pick up', play(() => { me.hand = cards(4, 5, 6); g.log.push({ k: 'burnFour', r: 12 }); }));
     await show('seven', play(() => { me.hand = cards(4, 5, 6, 8); g.pile = cards(7); g.deck = []; }));
     await tap(page, '#hand .card:nth-child(4)'); await run('refused', { own });
