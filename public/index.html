@@ -321,6 +321,7 @@
   .low .stack-label { margin-top: 3px; }
   .low .hint { height: auto; margin: 0 0 16px 6px; }
   .low .hint span { font-size: 13px; padding: 4px 9px; border-radius: 14px; }
+  .low .hint span.took { line-height: 1.1; padding: 3px 9px; } /* three lines with a long name: no taller than the piles */
   @media (max-width: 750px) { .low.wide .felt { padding: 7px 6px 4px 12px; } .low.wide .middle { gap: 8px; } .low.wide .hint { margin-left: 2px; } }
 
   /* the end of a round takes the place of the piles */
@@ -831,6 +832,7 @@ $('btn-start').onclick = () => action({ type: 'start' }, 'lobby-err');
 for (const b of document.querySelectorAll('[data-rules]')) b.onclick = () => $('rules').classList.add('on');
 $('rules-close').onclick = () => $('rules').classList.remove('on');
 $('rules').onclick = (e) => { if (e.target.id === 'rules') $('rules').classList.remove('on'); };
+document.addEventListener('keydown', (e) => { if (e.key === 'Escape') $('rules').classList.remove('on'); });
 
 let errTimer = null;
 function flashErr(text, errId = 'game-err') {
@@ -1064,7 +1066,7 @@ function renderBar(s, me, myTurn) {
   // Buttons are collected first and only rebuilt when they change, so a state
   // update arriving mid-tap does not swallow the tap.
   const specs = [];
-  const add = (label, fn) => { const b = { label, fn, disabled: false }; specs.push(b); return b; };
+  const add = (label, fn) => { const b = { label, fn, disabled: false, cls: '' }; specs.push(b); return b; };
   const playSelected = () => { const ids = selected; selected = []; selectedFrom = null; action({ type: 'play', cards: ids }); };
 
   if (s.phase === 'swap') {
@@ -1094,17 +1096,17 @@ function renderBar(s, me, myTurn) {
   } else if (s.phase === 'over') {
     st.textContent = T('roundOver');
     add(T('again'), () => action({ type: 'start' }));
-    add(T('addBot'), () => botAction({ room, token }, 'addbot'));
+    if (s.players.length < 8) add(T('addBot'), () => botAction({ room, token }, 'addbot')).cls = 'ghost';
   }
   fitText(st, 12);
-  const key = JSON.stringify(specs.map((b) => [b.label, b.disabled]));
+  const key = JSON.stringify(specs.map((b) => [b.label, b.disabled, b.cls]));
   const btns = $('buttons');
   if (btns.dataset.key === key) return;
   btns.dataset.key = key;
   btns.innerHTML = '';
   for (const b of specs) {
     const el = document.createElement('button');
-    el.textContent = b.label; el.disabled = b.disabled; el.onclick = b.fn;
+    el.textContent = b.label; el.disabled = b.disabled; el.className = b.cls; el.onclick = b.fn;
     btns.appendChild(el);
   }
 }
@@ -1113,6 +1115,7 @@ function renderLobby() {
   show('lobby');
   $('lobby-code').textContent = room;
   $('lobby-code-tiles').innerHTML = [...room].map((ch) => `<span>${ch}</span>`).join('');
+  $('btn-addbot').style.visibility = state.players.length < 8 ? '' : 'hidden';
   $('lobby-players').classList.toggle('many', state.players.length > 4);
   $('lobby-players').innerHTML = state.players
     .map((p) => `<div>${avatar(p)}<span class="nm">${esc(p.name)}${p.id === state.me ? ` (${esc(T('you'))})` : ''}</span>` +
