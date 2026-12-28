@@ -37,10 +37,11 @@ const post = (p, b) => fetch(B + '/api/' + p, { method: 'POST', body: JSON.strin
     g.players[1].open = [c(14, 'S'), c(8, 'D')];
     g.burned = 7;
     broadcast(room); await page.waitForTimeout(500);
-    await page.click('#hand .card >> nth=2'); await page.click('#hand .card >> nth=3');
+    const edge = { position: { x: 8, y: 20 } }; // the next card covers the rest
+    await page.click('#hand .card >> nth=2', edge); await page.click('#hand .card >> nth=3', edge);
     await page.waitForTimeout(300);
-    await page.screenshot({ path: `${OUT}/${tag}-4-play.png`, fullPage: true });
-    await page.click('#hand .card >> nth=7'); await page.waitForTimeout(250); // refused: ace on a 7
+    await page.screenshot({ path: `${OUT}/${tag}-4-play.png` });
+    await page.click('#hand .card >> nth=7', edge); await page.waitForTimeout(250); // refused: ace on a 7
     await page.screenshot({ path: `${OUT}/${tag}-5-refuse.png` });
     g.phase = 'over'; g.loserId = g.players[1].id;
     g.players[0].out = true; g.players[0].place = 1; g.players[2].out = true; g.players[2].place = 2;

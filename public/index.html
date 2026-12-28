@@ -51,7 +51,9 @@
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect x='18' y='8' width='64' height='86' rx='9' fill='white' stroke='%23222' stroke-width='3'/><text x='50' y='66' font-size='46' text-anchor='middle' fill='%23c81e1e'>♥</text></svg>">
 <style>
   :root {
-    --cw: clamp(50px, 14.5vw, 80px);
+    --cw: 60px;
+    --safe-t: env(safe-area-inset-top, 0px); --safe-b: env(safe-area-inset-bottom, 0px);
+    --safe-l: env(safe-area-inset-left, 0px); --safe-r: env(safe-area-inset-right, 0px);
     --ink: #f3fbf5; --muted: #a7d7b8; --gold: #facc15; --gold-2: #eab308;
     --red: #c81e1e; --black: #1c2330; --danger: #fecaca;
   }
@@ -59,10 +61,10 @@
   html { background: #0d4126; }
   html, body { margin: 0; }
   body {
-    min-height: 100vh;
+    min-height: 100vh; min-height: 100dvh;
     font: 16px/1.4 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
     color: var(--ink);
-    background: radial-gradient(ellipse 120% 70vh at 50% 35vh, #1d7a47 0%, #145c36 45%, #0d4126 100%) no-repeat, #0d4126;
+    background: radial-gradient(ellipse 120% 70% at 50% 35%, #1d7a47 0%, #145c36 45%, #0d4126 100%) no-repeat, #0d4126;
     -webkit-tap-highlight-color: transparent;
     user-select: none; -webkit-user-select: none;
   }
@@ -73,6 +75,9 @@
   }
   .screen { display: none; position: relative; z-index: 1; }
   .screen.on { display: block; }
+  /* As large as what is visible of the window, inside the safe areas; layout() reads it. */
+  #probe { position: fixed; top: 0; left: 0; right: 0; height: 100vh; height: 100dvh; visibility: hidden; pointer-events: none;
+    padding: var(--safe-t) var(--safe-r) var(--safe-b) var(--safe-l); }
 
   button {
     font: inherit; font-weight: 650; border: 0; border-radius: 12px; padding: 11px 18px; cursor: pointer;
@@ -94,34 +99,92 @@
   .lang button { padding: 4px 10px; font-size: 13px; border-radius: 999px; background: transparent; color: var(--muted); box-shadow: none; }
   .lang button.on { background: rgba(255,255,255,.92); color: #0b3b22; }
   .icon-btn { padding: 6px 12px; font-size: 14px; }
+  /* small to look at, 40 px high to tap */
+  .lang button, .icon-btn { position: relative; }
+  .lang button::after, .icon-btn::after { content: ""; position: absolute; inset: -7px -1px; }
 
   .err { color: var(--danger); min-height: 1.3em; font-size: 14px; text-align: center; }
 
+  .nm { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
   /* ---------- home + lobby ---------- */
-  .center { max-width: 400px; margin: 0 auto; padding: max(18px, env(safe-area-inset-top)) 20px 40px; }
-  .top-right { display: flex; justify-content: flex-end; align-items: center; gap: 8px; }
-  .all-games { margin-right: auto; padding: 4px 0; font-size: 14px; color: var(--muted); text-decoration: none; }
+  /* Everything has its own height; the cards on top take what is left. */
+  #home.on, #lobby.on { display: flex; }
+  .center {
+    width: 100%; max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh;
+    padding: calc(8px + var(--safe-t)) calc(16px + var(--safe-r)) calc(12px + var(--safe-b)) calc(16px + var(--safe-l));
+  }
+  .top-right { display: flex; justify-content: flex-end; align-items: center; gap: 8px; min-height: 40px; }
+  .all-games { margin-right: auto; padding: 10px 0; font-size: 14px; color: var(--muted); text-decoration: none; }
   .all-games:hover, .all-games:focus-visible { color: var(--ink); text-decoration: underline; }
-  .hero { position: relative; height: calc(calc(var(--cw) * 1.4) + 30px); margin: 18px auto 4px; width: 220px; }
-  .hero .card { position: absolute; left: 50%; top: 10px; transform-origin: 50% 120%; }
-  h1 { font: 700 34px/1.1 Georgia, "Times New Roman", serif; text-align: center; margin: 8px 0 4px; letter-spacing: .3px; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
-  .tagline { text-align: center; color: var(--muted); margin: 0 0 22px; }
-  .panel { background: rgba(0,0,0,.22); border-radius: 18px; padding: 18px; display: grid; gap: 12px; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(4px); }
-  .panel label { font-size: 13px; color: var(--muted); }
+  .intro { flex: 1 1 auto; max-height: 340px; display: flex; flex-direction: column; justify-content: flex-end; margin: auto 0 0; }
+  .hero { flex: 1 1 0; min-height: 0; max-height: 200px; position: relative; container-type: size; }
+  .hero .card { position: absolute; left: 50%; top: 14%; transform-origin: 50% 120%; }
+  @supports (height: 1cqh) { .hero .card { --cw: 47cqh; } }
+  h1 { font: 700 34px/1.1 Georgia, "Times New Roman", serif; text-align: center; margin: 6px 0 4px; letter-spacing: .3px; text-shadow: 0 2px 8px rgba(0,0,0,.35); }
+  .tagline { text-align: center; color: var(--muted); margin: 0 0 14px; }
+  .panel { background: rgba(0,0,0,.22); border-radius: 18px; padding: 14px 16px; display: grid; gap: 8px; margin-bottom: auto; box-shadow: inset 0 0 0 1px rgba(255,255,255,.08); backdrop-filter: blur(4px); }
+  .panel label { font-size: 13px; line-height: 1.3; color: var(--muted); }
+  .panel .err { min-height: 1.4em; }
+  .panel button, .panel input { min-height: 42px; padding-top: 8px; padding-bottom: 8px; }
   .code-tiles { display: flex; gap: 6px; justify-content: center; }
+  .starts { display: grid; gap: 8px; }
   .join-row { display: flex; gap: 8px; }
   .join-row input { flex: 1; min-width: 0; text-transform: uppercase; letter-spacing: 2px; font-family: ui-monospace, monospace; }
   .bot-row { display: flex; gap: 8px; }
-  .bot-row button { padding: 11px 6px; }
+  .bot-row button { padding-left: 6px; padding-right: 6px; }
   .bot-row #btn-bot { flex: 1; min-width: 0; }
   .bot-row .step { flex: none; width: 46px; font-size: 20px; line-height: 1; }
   .code-tiles span {
-    width: 44px; height: 58px; border-radius: 10px; background: #fff; color: var(--black);
-    font: 700 30px/58px Georgia, serif; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.35);
+    width: 42px; height: 50px; border-radius: 10px; background: #fff; color: var(--black);
+    font: 700 28px/50px Georgia, serif; text-align: center; box-shadow: 0 3px 8px rgba(0,0,0,.35);
   }
-  .plist { display: grid; gap: 8px; }
-  .plist div { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 8px 12px; }
-  .plist div button { margin-left: auto; padding: 4px 10px; font-size: 13px; }
+  #lobby h1 { font-size: 24px; margin: 0 auto 0 0; }
+  #lobby .intro { flex: none; }
+  #lobby .intro button { margin: 12px 0; }
+  #lobby .tagline { margin-bottom: 4px; font-size: 13px; }
+  .plist-head { display: flex; align-items: center; justify-content: space-between; }
+  .plist { display: grid; gap: 5px; }
+  .plist.many { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .plist div { display: flex; align-items: center; gap: 8px; min-height: 42px; background: rgba(255,255,255,.06); border-radius: 12px; padding: 1px 1px 1px 10px; line-height: 1.15; }
+  .plist .nm { overflow: visible; white-space: normal; overflow-wrap: anywhere; }
+  .plist.many .nm { font-size: 13px; }
+  .plist.many div { padding-left: 6px; gap: 7px; }
+  .plist div button { flex: none; margin-left: auto; width: 40px; min-height: 40px; padding: 0; font-size: 15px; background: none; box-shadow: none; color: var(--muted); }
+  @media (max-height: 640px) {
+    h1 { font-size: 28px; } .tagline { margin-bottom: 8px; font-size: 15px; }
+    .panel { padding: 10px 14px; gap: 6px; } .panel button, .panel input { min-height: 40px; }
+    .code-tiles span { width: 38px; height: 42px; font: 700 24px/42px Georgia, serif; }
+    #lobby .intro button { margin: 8px 0; padding: 8px; }
+  }
+  @media (max-width: 350px) {
+    .top-right { gap: 5px; } .lang button { padding: 4px 8px; } .icon-btn { padding: 6px 8px; font-size: 13px; }
+    .topbar > div { gap: 5px; } .bot-row button { font-size: 14.5px; }
+    #lobby h1 { font-size: 21px; }
+    .plist.many .avatar { width: 8px; height: 8px; font-size: 0; } .plist.many .avatar .dot { inset: 0; width: auto; height: auto; box-shadow: none; }
+  }
+  @media (min-width: 700px) and (min-height: 700px) {
+    .center { max-width: 580px; } .intro { max-height: 460px; } .hero { max-height: 260px; }
+    h1 { font-size: 48px; } .tagline { font-size: 19px; margin-bottom: 24px; }
+    .panel { padding: 22px 24px; gap: 12px; } .starts { gap: 12px; }
+    .panel label { font-size: 15px; } .panel button, .panel input { min-height: 52px; font-size: 18px; }
+    .code-tiles { gap: 9px; } .code-tiles span { width: 58px; height: 72px; font: 700 40px/72px Georgia, serif; }
+    #lobby .intro button { min-height: 52px; font-size: 18px; margin: 18px 0; } #lobby .tagline { font-size: 16px; }
+    .plist div { min-height: 50px; } .plist.many .nm { font-size: 16px; }
+  }
+  /* a wide window: the name of the game on the left, the buttons on the right */
+  @media (min-width: 560px) and (min-aspect-ratio: 23/20) {
+    .center { max-width: min(1200px, 100%); display: grid; grid-template: "top top" auto "intro panel" 1fr / minmax(0, 1fr) minmax(0, 1.1fr); gap: 0 clamp(16px, 5vw, 70px); }
+    .top-right { grid-area: top; }
+    .intro { grid-area: intro; margin: 0; max-height: none; justify-content: center; }
+    .hero { max-height: min(46vh, 330px); }
+    .panel { grid-area: panel; margin: 0; align-self: center; }
+    h1 { font-size: clamp(28px, 4vw, 46px); }
+  }
+  @media (max-height: 640px) { #lobby-err { min-height: 0; } }
+  @media (max-height: 480px) and (min-width: 560px) { #lobby .plist { gap: 3px 5px; } #lobby .plist div { min-height: 38px; } #lobby .plist div button { min-height: 38px; } #lobby .panel { padding: 6px 14px; gap: 5px; } #lobby .err { min-height: 0; } #lobby .err:empty { display: none; } }
+  @media (max-height: 480px) and (min-width: 640px) { .starts { display: flex; } .starts > button { padding: 8px 12px; white-space: nowrap; } .starts #btn-bot { font-size: 14.5px; } .starts .bot-row { flex: 1; } }
+
   .avatar {
     width: 30px; height: 30px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center;
     font-weight: 700; font-size: 14px; color: #fff; flex: none; position: relative;
@@ -177,57 +240,61 @@
   @keyframes land { from { transform: translateY(-40px) scale(1.15) rotate(-8deg); opacity: .2; } }
   .card.shake { animation: shake .35s; }
   @keyframes shake { 20%, 60% { transform: translateX(-5px); } 40%, 80% { transform: translateX(5px); } }
-  .mini { --cw: 26px; }
-  .mini .card .br, .mini .card .badge, .mini .card .court small { display: none; }
-  .mini .card .court { inset: 30% 14% 10%; border-width: 1px; }
-  .mini .card .court span { font-size: calc(var(--cw) * .5); }
-  .mini .card .pip { padding-top: 30%; font-size: calc(var(--cw) * .45); }
-  .mini .card .idx b { font-size: calc(var(--cw) * .36); }
-  .mini .card .idx i { display: none; }
+  /* small cards: a large rank with the suit below it, to be readable from 18 px wide */
+  .mini .card .br, .mini .card .badge, .mini .card .court, .mini .card .pip { display: none; }
+  .mini .card .idx.tl { inset: 0; justify-content: center; line-height: 1; gap: calc(var(--cw) * .02); }
+  .mini .card .idx b { font-size: calc(var(--cw) * .62); letter-spacing: -.06em; }
+  .mini .card .idx i { font-size: calc(var(--cw) * .5); }
 
   /* ---------- table ---------- */
-  #game { padding: max(8px, env(safe-area-inset-top)) 10px calc(150px + env(safe-area-inset-bottom)); max-width: 760px; margin: 0 auto; }
-  .topbar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
-  .brand { font: 700 18px Georgia, serif; }
-  .chip { display: inline-block; font: 600 12px ui-monospace, monospace; letter-spacing: 2px; background: rgba(0,0,0,.25); padding: 3px 8px; border-radius: 999px; margin-left: 6px; vertical-align: middle; }
-  .seats { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0 6px; }
+  /* Nothing scrolls while playing. Every part has a fixed height, given by the
+     sizes that layout() picks for the window and the number of players:
+     --cw a card, --m a card of another player, --tw a seat, --l and --r the
+     columns of a wide window. Only when even the smallest sizes do not fit
+     (a strongly zoomed page) does the page grow, and scroll. */
+  #game { --m: 26px; --gap: 6px; min-height: 100vh; min-height: 100dvh; }
+  #game.on {
+    display: grid; grid-template: "top" auto "seats" auto "table" minmax(min-content, 1fr) "log" auto "bar" auto / minmax(0, 1fr);
+    row-gap: var(--gap); padding-top: var(--safe-t);
+  }
+  .side { display: contents; }
+  .topbar, .seats, .table, .log { margin-left: calc(8px + var(--safe-l)); margin-right: calc(8px + var(--safe-r)); }
+  .topbar { grid-area: top; display: flex; justify-content: space-between; align-items: center; gap: 8px; height: 40px; }
+  .topbar > div { display: flex; align-items: center; gap: 6px; white-space: nowrap; }
+  .brand { font: 700 clamp(13px, 4.2vw, 18px) Georgia, serif; }
+  .chip { font: 600 clamp(11px, 3.2vw, 12px) ui-monospace, monospace; letter-spacing: 1.5px; background: rgba(0,0,0,.25); padding: 3px 7px; border-radius: 999px; }
+
+  .seats { grid-area: seats; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; align-content: center; justify-self: center; }
   .seat {
-    background: rgba(0,0,0,.2); border-radius: 16px; padding: 8px 10px 10px; min-width: 140px;
+    width: var(--tw); height: calc(var(--m) * 1.62 + 36px); padding: 6px 8px; background: rgba(0,0,0,.2); border-radius: 14px;
     box-shadow: inset 0 0 0 1px rgba(255,255,255,.07); transition: box-shadow .2s;
   }
   .seat.turn, .me.turn { box-shadow: inset 0 0 0 2px var(--gold), 0 0 22px rgba(250,204,21,.35); }
-  .seat .who { display: flex; align-items: center; gap: 8px; font-weight: 650; font-size: 14px; }
-  .seat .who .cnt { margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
-  .seat .who .cnt i { width: 11px; height: 15px; border-radius: 2px; background: #9a1c1c; box-shadow: inset 0 0 0 1.5px #fdfaf3; }
-  .seat .tab { display: flex; gap: 5px; justify-content: center; margin-top: 8px; }
-  .seat .info { font-size: 12px; color: var(--muted); text-align: center; margin-top: 5px; min-height: 1.2em; }
-  .seat .info:empty { display: none; }
+  .seat .who { display: flex; align-items: center; gap: 6px; height: 20px; font-weight: 650; font-size: 14px; }
+  .seat .avatar { width: 20px; height: 20px; font-size: 11px; }
+  .seat .avatar .dot { width: 8px; height: 8px; }
+  .seat .cnt { flex: none; margin-left: auto; display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: var(--muted); }
+  .seat .cnt i { width: 10px; height: 14px; border-radius: 2px; background: #9a1c1c; box-shadow: inset 0 0 0 1.5px #fdfaf3; }
+  .seat .tab { display: flex; gap: 4px; justify-content: center; margin-top: 4px; height: calc(var(--m) * 1.62); }
+  .seat .info { align-self: center; font-size: 13px; color: var(--muted); }
   .seat.out { opacity: .6; }
-  /* 5 or more others on a phone: three in a row, so your hand stays on the screen */
-  @media (max-width: 520px) {
-    .seats.many { gap: 6px; }
-    .many .seat { width: calc((100% - 12px) / 3); min-width: 0; padding: 6px 5px 7px; }
-    .many .who { gap: 4px; font-size: 12px; }
-    .many .who > span:nth-child(2) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .many .who .cnt { gap: 2px; font-size: 12px; }
-    .many .avatar { width: 9px; height: 9px; font-size: 0; }
-    .many .avatar .dot { inset: 0; width: auto; height: auto; box-shadow: none; }
-    .many .tab { margin-top: 5px; }
-  }
-  @media (max-width: 380px) {
-    .many .who, .many .who .cnt { font-size: 11px; gap: 2px; }
-    .many .who .cnt i { width: 7px; height: 10px; box-shadow: inset 0 0 0 1px #fdfaf3; }
-    .many .avatar { width: 7px; height: 7px; }
-  }
+  .narrow .seat { padding: 5px 5px; height: calc(var(--m) * 1.62 + 31px); border-radius: 11px; }
+  .narrow .who { gap: 3px; height: 17px; font-size: 11.5px; }
+  .narrow .cnt { font-size: 11.5px; }
+  .narrow .cnt i { display: none; }
+  .narrow .avatar { width: 7px; height: 7px; font-size: 0; }
+  .narrow .avatar .dot { inset: 0; width: auto; height: auto; box-shadow: none; }
+  .mini { --cw: var(--m); }
 
+  .table { grid-area: table; display: flex; flex-direction: column; justify-content: space-evenly; align-items: center; gap: var(--gap); }
   .felt {
-    margin: 8px auto; padding: 16px 12px 12px; border-radius: 999px / 70%; max-width: 440px;
+    flex: none; position: relative; width: min(100%, max(300px, var(--cw) * 5.4)); padding: 10px 12px; border-radius: 999px / 70%;
     background: radial-gradient(ellipse at center, rgba(0,0,0,.08), rgba(0,0,0,.22));
     box-shadow: inset 0 0 0 2px rgba(255,255,255,.06), inset 0 6px 24px rgba(0,0,0,.25);
   }
-  .middle { display: flex; justify-content: center; align-items: flex-start; gap: 28px; }
-  .stack-label { text-align: center; font-size: 12px; color: var(--muted); margin-top: 8px; }
-  .pile { position: relative; height: calc(var(--cw) * 1.4); width: calc(var(--cw) + 5 * 13px); }
+  .middle { display: flex; justify-content: center; align-items: flex-start; gap: calc(var(--cw) * .35); }
+  .stack-label { text-align: center; font-size: 12px; line-height: 16px; height: 16px; color: var(--muted); margin-top: 5px; white-space: nowrap; }
+  .pile { position: relative; height: calc(var(--cw) * 1.4); width: calc(var(--cw) * 1.9); }
   .pile .card { position: absolute; top: 0; }
   .slot-empty {
     width: var(--cw); height: calc(var(--cw) * 1.4); border-radius: calc(var(--cw) * .11); border: 2px dashed rgba(255,255,255,.25);
@@ -235,80 +302,119 @@
   }
   .flame { position: absolute; left: calc(var(--cw) / 2); top: 30%; transform: translateX(-50%); font-size: 46px; animation: flame 1.1s ease-out forwards; pointer-events: none; }
   @keyframes flame { 0% { opacity: 0; transform: translate(-50%, 10px) scale(.6); } 25% { opacity: 1; transform: translate(-50%, -6px) scale(1.25); } 100% { opacity: 0; transform: translate(-50%, -40px) scale(1); } }
-  .hint { display: flex; justify-content: center; margin-top: 10px; min-height: 28px; }
-  .hint span { font-weight: 700; font-size: 14px; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.28); }
+  .hint { display: flex; justify-content: center; align-items: center; margin-top: 5px; height: 28px; }
+  .hint span { font-weight: 700; font-size: 14px; line-height: 1.25; padding: 4px 12px; border-radius: 999px; background: rgba(0,0,0,.28); text-align: center; }
   .hint span.seven { background: #f59e0b; color: #2b1600; }
   .hint span.free { background: rgba(74,222,128,.25); }
+  /* a low window: what may be played goes next to the piles */
+  .low .felt { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; width: min(100%, 400px); padding: 7px 14px 4px 22px; border-radius: 28px; }
+  .low .felt:has(.hint:empty) { grid-template-columns: auto; justify-content: center; }
+  .low .hint:empty { display: none; }
+  .low .middle { gap: 14px; }
+  .low .stack-label { margin-top: 3px; }
+  .low .hint { height: auto; margin: 0 0 16px 6px; }
+  .low .hint span { font-size: 13px; padding: 4px 9px; border-radius: 14px; }
+  @media (max-width: 750px) { .low.wide .felt { padding: 7px 6px 4px 12px; } .low.wide .middle { gap: 8px; } .low.wide .hint { margin-left: 2px; } }
 
-  .result { display: none; text-align: center; margin: 10px auto; padding: 14px; border-radius: 16px; max-width: 420px; background: rgba(0,0,0,.3); }
-  .result.on { display: block; animation: pop .35s cubic-bezier(.2,.9,.3,1.3); }
+  /* the end of a round takes the place of the piles */
+  .felt.over { border-radius: 24px; }
+  .felt.over .middle, .felt.over .hint { visibility: hidden; }
+  .result { display: none; position: absolute; inset: 0; padding: 8px 14px; font-size: 15px; line-height: 1.3; flex-direction: column; align-items: center; justify-content: center; }
+  .over .result { display: flex; animation: pop .35s cubic-bezier(.2,.9,.3,1.3); }
   @keyframes pop { from { transform: scale(.8); opacity: 0; } }
-  .result .big { font: 700 24px Georgia, serif; }
-  .result .emoji { font-size: 40px; }
-  .result ol { text-align: left; display: inline-block; margin: 8px 0 0; padding-left: 22px; color: var(--muted); }
+  .result .big { font: 700 1.5em/1.2 Georgia, serif; text-align: center; }
+  .result ol { display: grid; grid-auto-flow: column; grid-template-rows: repeat(var(--rows), auto); grid-auto-columns: minmax(0, max-content); gap: 0 1.4em; max-width: 100%; margin: .3em 0 0; padding: 0; list-style: none; color: var(--muted); }
 
-  .me { background: rgba(0,0,0,.16); border-radius: 20px; padding: 10px 8px 12px; margin-top: 10px; transition: box-shadow .2s; }
-  .me-title { display: flex; justify-content: center; align-items: center; gap: 8px; font-weight: 650; margin-bottom: 8px; }
+  .me { flex: none; width: 100%; max-width: 1150px; background: rgba(0,0,0,.16); border-radius: 20px; padding: 6px 8px; transition: box-shadow .2s; height: calc(var(--cw) * 3.24 + 49px); }
+  .me-title { display: flex; justify-content: center; align-items: center; gap: 8px; height: 26px; font-weight: 650; white-space: nowrap; }
+  .me-title .avatar { width: 24px; height: 24px; font-size: 12px; }
   .pill { background: var(--gold); color: #241a00; font-size: 12px; font-weight: 750; padding: 2px 9px; border-radius: 999px; animation: pulse 1.4s infinite; }
   @keyframes pulse { 50% { box-shadow: 0 0 0 6px rgba(250,204,21,0); } 0% { box-shadow: 0 0 0 0 rgba(250,204,21,.6); } }
-  .tableau { display: flex; gap: 12px; justify-content: center; margin-bottom: 14px; }
-  .slot { position: relative; width: var(--cw); height: calc(calc(var(--cw) * 1.4) + var(--cw) * .22); }
+  .tableau { display: flex; gap: calc(var(--cw) * .15); justify-content: center; height: calc(var(--cw) * 1.62); margin-top: 3px; }
+  .slot { position: relative; width: var(--cw); height: calc(var(--cw) * 1.62); }
   .slot > .card { position: absolute; left: 0; }
   .slot > .card.back { top: 0; }
   .slot > .card.up { top: calc(var(--cw) * .22); }
-  .hand { display: flex; flex-wrap: wrap; row-gap: 8px; justify-content: center; min-height: calc(calc(var(--cw) * 1.4) + 18px); padding: 18px 4px 0; }
+  .hand { position: relative; height: calc(var(--cw) * 1.62 + 8px); }
+  .hand .card { position: absolute; }
+  .hand .card.sel { z-index: auto; } /* the card on top of it must stay visible and tappable */
+  /* a big hand: the table cards, not in play then, make room for more rows */
+  .me.full { display: grid; grid-template: "title tab" 48px "hand hand" minmax(0, 1fr) / minmax(0, 1fr) auto; column-gap: 12px; }
+  .me.full .me-title { height: 48px; justify-content: flex-start; padding-left: 6px; }
+  .me.full .tableau { --cw: 28px; height: 46px; margin: 0; gap: 4px; }
+  .me.full .hand { grid-area: hand; height: auto; }
 
-  .log { margin: 12px 4px 0; font-size: 13px; color: var(--muted); display: grid; gap: 3px; }
-  .log div:nth-last-child(n+4) { opacity: .6; }
-  .log div:last-child { color: var(--ink); }
+  .log { grid-area: log; height: 18px; font-size: 13px; line-height: 18px; color: var(--ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
   .bar {
-    position: fixed; left: 0; right: 0; bottom: 0; z-index: 5;
-    padding: 10px 14px calc(12px + env(safe-area-inset-bottom));
-    background: linear-gradient(180deg, rgba(8,40,22,.85), rgba(6,30,16,.97)); backdrop-filter: blur(8px);
+    grid-area: bar; position: sticky; bottom: 0; z-index: 5; display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px;
+    padding: 7px calc(12px + var(--safe-r)) calc(9px + var(--safe-b)) calc(12px + var(--safe-l));
+    background: linear-gradient(180deg, rgba(8,40,22,.85), rgba(6,30,16,.97));
     box-shadow: 0 -1px 0 rgba(255,255,255,.08), 0 -10px 30px rgba(0,0,0,.25);
-    display: grid; gap: 8px;
   }
-  .bar .status { text-align: center; font-weight: 650; }
-  .bar .buttons { display: flex; gap: 10px; justify-content: center; flex-wrap: wrap; }
-  .bar .buttons:empty { display: none; }
+  .bar .status { display: flex; align-items: center; justify-content: center; height: 40px; line-height: 1.25; text-align: center; font-weight: 650; overflow-wrap: anywhere; }
+  .bar .buttons { display: flex; gap: 10px; justify-content: center; align-items: center; height: 44px; }
+  .bar .buttons button { white-space: nowrap; min-height: 42px; padding-top: 8px; padding-bottom: 8px; }
   #game-err:empty { display: none; }
   #game-err {
-    position: absolute; left: 50%; bottom: calc(100% + 10px); transform: translateX(-50%); width: max-content; max-width: 92vw;
+    position: absolute; left: 50%; bottom: calc(100% + 4px); transform: translateX(-50%); width: max-content; max-width: min(92vw, 100%); pointer-events: none;
     background: #7f1d1d; color: #fff; padding: 8px 14px; border-radius: 12px; font-size: 14px; font-weight: 600;
     box-shadow: 0 6px 18px rgba(0,0,0,.35); animation: pop .2s;
   }
 
+  /* a wide window: the other players left of the table, messages and buttons right of it */
+  #game.wide.on { grid-template: "seats table side" minmax(min-content, 1fr) / var(--l) minmax(0, 1fr) var(--r); column-gap: 10px; }
+  .wide .seats { margin: 8px 0 8px calc(8px + var(--safe-l)); }
+  .wide .table { margin: 8px 0; padding-bottom: var(--safe-b); }
+  .wide .side { grid-area: side; display: flex; flex-direction: column; min-width: 0; padding: 4px calc(12px + var(--safe-r)) calc(12px + var(--safe-b)) 12px;
+    background: linear-gradient(180deg, rgba(8,40,22,.55), rgba(6,30,16,.85)); box-shadow: -1px 0 0 rgba(255,255,255,.08), -10px 0 30px rgba(0,0,0,.18); }
+  .wide .topbar { margin: 0; height: auto; min-height: 40px; flex-wrap: wrap; gap: 0 8px; }
+  .wide .topbar > div { height: 40px; }
+  .wide .brand { font-size: 18px; }
+  .wide .log { flex: 1 1 0; min-height: 40px; margin: 8px 0; height: auto; display: flex; flex-direction: column; gap: 4px; text-align: left; white-space: normal; overflow-wrap: anywhere; color: var(--muted); }
+  .wide .log > :first-child { margin-top: auto; }
+  .wide .log div:last-child { color: var(--ink); }
+  .wide .bar { position: relative; padding: 0; background: none; box-shadow: none; }
+  .wide .bar .status { height: 62px; font-size: 17px; }
+  .wide .bar .buttons { flex-wrap: wrap; height: auto; min-height: 44px; gap: 8px; }
+  .wide .bar .buttons button { flex: 1 1 auto; }
+  @media (min-height: 800px) { .wide .log { font-size: 15px; line-height: 20px; } .wide .bar .status { font-size: 20px; } .wide .bar .buttons button { min-height: 50px; font-size: 18px; } }
+
   .modal { position: fixed; inset: 0; background: rgba(0,0,0,.6); display: none; align-items: center; justify-content: center; z-index: 10; padding: 16px; }
   .modal.on { display: flex; }
-  .modal > div { background: linear-gradient(180deg, #11492b, #0b3320); border-radius: 18px; padding: 18px 20px; max-width: 480px; max-height: 85vh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
+  .modal > div { background: linear-gradient(180deg, #11492b, #0b3320); border-radius: 18px; padding: 18px 20px; max-width: 480px; max-height: 85vh; max-height: 85dvh; overflow: auto; box-shadow: 0 20px 60px rgba(0,0,0,.5), inset 0 0 0 1px rgba(255,255,255,.08); }
   .modal h2 { margin-top: 0; font-family: Georgia, serif; }
   .modal li { margin-bottom: 7px; }
 </style>
 </head>
 <body>
 
+<div id="probe"></div>
+
 <!-- home -->
 <div class="screen" id="home">
   <div class="center">
-    <div class="top-right"><a class="all-games" href="https://games.sennadevos.com/">‹ <span data-t="allGames"></span></a><span class="lang" data-lang></span></div>
-    <div class="hero" id="hero"></div>
-    <h1>Zweeds pesten</h1>
-    <p class="tagline" data-t="tagline"></p>
+    <div class="top-right"><a class="all-games" href="https://games.sennadevos.com/">‹ <span data-t="allGames"></span></a><span class="lang" data-lang></span><button class="ghost icon-btn" data-rules data-t="rulesShort"></button></div>
+    <div class="intro">
+      <div class="hero" id="hero"></div>
+      <h1>Zweeds pesten</h1>
+      <p class="tagline" data-t="tagline"></p>
+    </div>
     <div class="panel">
       <label for="name" data-t="yourName"></label>
       <input id="name" maxlength="20" autocomplete="nickname">
       <button id="btn-join" style="display:none"></button>
-      <button id="btn-create" data-t="newGame"></button>
-      <div class="bot-row">
-        <button class="ghost step" id="btn-fewer">−</button>
-        <button class="ghost" id="btn-bot"></button>
-        <button class="ghost step" id="btn-more">+</button>
+      <div class="starts">
+        <button id="btn-create" data-t="newGame"></button>
+        <div class="bot-row">
+          <button class="ghost step" id="btn-fewer">−</button>
+          <button class="ghost" id="btn-bot"></button>
+          <button class="ghost step" id="btn-more">+</button>
+        </div>
       </div>
-      <label for="code" data-t="orJoin" style="margin-top:6px"></label>
+      <label for="code" data-t="orJoin"></label>
       <div class="join-row"><input id="code" maxlength="80" autocomplete="off" autocapitalize="characters" spellcheck="false"><button id="btn-join-code" data-t="joinBtn"></button></div>
       <div class="err" id="home-err"></div>
-      <button class="ghost" data-rules data-t="rules"></button>
     </div>
   </div>
 </div>
@@ -316,57 +422,57 @@
 <!-- lobby -->
 <div class="screen" id="lobby">
   <div class="center">
-    <div class="top-right"><span class="lang" data-lang></span></div>
-    <h1 data-t="lobby"></h1>
-    <p class="tagline" data-t="gameCode"></p>
-    <div class="code-tiles" id="lobby-code-tiles"></div>
-    <div id="lobby-code" hidden></div>
-    <div class="panel" style="margin-top:20px">
+    <div class="top-right"><h1 data-t="lobby"></h1><span class="lang" data-lang></span><button class="ghost icon-btn" data-rules data-t="rulesShort"></button></div>
+    <div class="intro">
+      <p class="tagline" data-t="gameCode"></p>
+      <div class="code-tiles" id="lobby-code-tiles"></div>
+      <div id="lobby-code" hidden></div>
       <button class="ghost" id="btn-share" data-t="shareLink"></button>
-      <label data-t="players"></label>
+    </div>
+    <div class="panel">
+      <div class="plist-head"><label data-t="players"></label><button class="ghost" id="btn-addbot" data-t="addBot"></button></div>
       <div class="plist" id="lobby-players"></div>
-      <button class="ghost" id="btn-addbot" data-t="addBot"></button>
       <button id="btn-start"></button>
       <div class="err" id="lobby-err"></div>
-      <button class="ghost" data-rules data-t="rules"></button>
     </div>
   </div>
 </div>
 
 <!-- game -->
 <div class="screen" id="game">
-  <div class="topbar">
-    <div><span class="brand">Zweeds pesten</span><span class="chip" id="game-code"></span></div>
-    <div style="display:flex;gap:8px;align-items:center">
-      <span class="lang" data-lang></span>
-      <button class="ghost icon-btn" data-rules data-t="rulesShort"></button>
-    </div>
-  </div>
   <div class="seats" id="seats"></div>
-  <div class="felt">
-    <div class="middle">
-      <div>
-        <div id="deck"></div>
-        <div class="stack-label" id="deck-label"></div>
+  <div class="table">
+    <div class="felt" id="felt">
+      <div class="middle">
+        <div>
+          <div id="deck"></div>
+          <div class="stack-label" id="deck-label"></div>
+        </div>
+        <div>
+          <div class="pile" id="pile"></div>
+          <div class="stack-label" id="pile-label"></div>
+        </div>
       </div>
-      <div>
-        <div class="pile" id="pile"></div>
-        <div class="stack-label" id="pile-label"></div>
-      </div>
+      <div class="hint" id="hint"></div>
+      <div class="result" id="result"></div>
     </div>
-    <div class="hint" id="hint"></div>
+    <div class="me" id="me-box">
+      <div class="me-title" id="me-title"></div>
+      <div class="tableau" id="tableau"></div>
+      <div class="hand" id="hand"></div>
+    </div>
   </div>
-  <div class="result" id="result"></div>
-  <div class="me" id="me-box">
-    <div class="me-title" id="me-title"></div>
-    <div class="tableau" id="tableau"></div>
-    <div class="hand" id="hand"></div>
-  </div>
-  <div class="log" id="log"></div>
-  <div class="bar">
-    <div class="err" id="game-err"></div>
-    <div class="status" id="status"></div>
-    <div class="buttons" id="buttons"></div>
+  <div class="side">
+    <div class="topbar">
+      <div><span class="brand">Zweeds pesten</span><span class="chip" id="game-code"></span></div>
+      <div><span class="lang" data-lang></span><button class="ghost icon-btn" data-rules data-t="rulesShort"></button></div>
+    </div>
+    <div class="log" id="log"></div>
+    <div class="bar">
+      <div class="err" id="game-err"></div>
+      <div class="status" id="status"></div>
+      <div class="buttons" id="buttons"></div>
+    </div>
   </div>
 </div>
 
@@ -437,6 +543,85 @@ async function post(path, body) {
   if (!res.ok) throw new Error(data.msg ? T(data.msg) : T('serverError'));
   return data;
 }
+
+// ---- fitting the window ----
+/** What is visible of the window, without the safe areas. */
+function visible() {
+  const p = $('probe'), c = getComputedStyle(p), n = (k) => parseFloat(c[k]) || 0;
+  return { w: p.clientWidth - n('paddingLeft') - n('paddingRight'), h: p.clientHeight - n('paddingTop') - n('paddingBottom') };
+}
+/** The largest whole number from lo to hi that fits; lo when nothing does. */
+function largest(lo, hi, fits) {
+  while (lo < hi) { const mid = Math.ceil((lo + hi) / 2); if (fits(mid)) lo = mid; else hi = mid - 1; }
+  return lo;
+}
+/** Whether the table, with the sizes it has now, is no taller than the window. */
+const tableFits = () => $('game').offsetHeight <= $('probe').offsetHeight;
+/** Makes text smaller, down to min px, until it fits its box. */
+function fitText(el, min) {
+  el.style.fontSize = '';
+  let size = parseFloat(getComputedStyle(el).fontSize);
+  while (size > min && (el.scrollHeight > el.clientHeight || el.scrollWidth > el.clientWidth)) el.style.fontSize = (size -= .5) + 'px';
+}
+/** Lays n cards in a box: next to each other, overlapping, and in more rows once
+ *  less than `see` px of a card would show. `lift` is the room on top, in card
+ *  widths, for a card that is picked. Gives the card width and a place per card. */
+function fan(n, w, h, cw, see, lift = 0) {
+  for (let rows = 1; ; rows++) {
+    const per = Math.ceil(n / rows);
+    let c = Math.min(cw, h / (1.4 + lift + (rows - 1) * .7), w);
+    if (rows === 4) c = Math.min(c, w / (1 + .42 * (per - 1))); // no more rows: smaller cards, so that every rank shows
+    const step = per > 1 ? Math.min(c * 1.15, (w - c) / (per - 1)) : 0;
+    if (per > 1 && step < Math.max(see, c * .42) && rows < 4) continue;
+    const down = rows > 1 ? Math.min(c * 1.5, (h - c * (1.4 + lift)) / (rows - 1)) : 0;
+    return { cw: c, step, rows, at: (i) => {
+      const row = Math.floor(i / per), left = Math.min(per, n - row * per);
+      return { x: (w - c - (left - 1) * step) / 2 + (i % per) * step, y: c * lift + row * down };
+    } };
+  }
+}
+
+let fitted = '';
+/** Picks the sizes for this window and this number of others. It does not look
+ *  at the cards or the texts, so the table stays where it is during a game. */
+function layout(others) {
+  const { w, h } = visible(), g = $('game'), key = [w, h, others].join();
+  if (key === fitted) return;
+  fitted = key;
+  const set = (k, v) => g.style.setProperty(k, v + 'px');
+  const wide = w >= 540 && (w >= h * 1.15 || h < 590);
+  g.classList.toggle('wide', wide);
+  const most = Math.min(90, Math.max(18, h * (!wide ? .046 : others <= 3 ? .1 : .07))); // the largest card of another player
+  let cols, m, tw;
+  if (wide) {
+    // The others get as many columns as makes their cards largest, and the table at least 38% of the window.
+    const r = Math.round(Math.min(330, Math.max(200, w * .21))), room = w - r - 36 - Math.max(270, w * .38);
+    m = 0;
+    for (let c = 1; c <= Math.min(3, others); c++) {
+      const rows = Math.ceil(others / c), tall = ((h - 16 - (rows - 1) * 6) / rows - 37) / 1.62, broad = ((room - (c - 1) * 6) / c - 25) / 3;
+      const size = Math.min(most, tall, broad);
+      if (size > m * 1.12) { m = size; cols = c; }
+    }
+    m = Math.max(14, Math.floor(m));
+    tw = Math.max(m * 3 + 25, Math.min(160, (room - (cols - 1) * 6) / cols));
+    set('--r', r); set('--l', cols * tw + (cols - 1) * 6 + 8);
+  } else {
+    cols = others <= 4 ? others : Math.ceil(others / 2);
+    tw = Math.min(190, Math.floor((w - 16 - (cols - 1) * 6) / cols));
+    m = Math.floor(Math.min(most, (tw - 19) / 3));
+  }
+  $('seats').classList.toggle('narrow', tw < 116);
+  set('--m', m); set('--tw', tw); $('seats').style.maxWidth = cols * tw + (cols - 1) * 6 + 1 + 'px';
+  $('seats').innerHTML = '<div class="seat"></div>'.repeat(others); // they count too, also before they are drawn
+  const size = (low) => {
+    g.classList.toggle('low', low);
+    const cw = largest(34, Math.min(150, Math.floor($('me-box').clientWidth / 4.4)), (n) => { set('--cw', n); return tableFits(); });
+    set('--cw', cw);
+    return cw;
+  };
+  if (size(false) < 62) size(true);
+}
+new ResizeObserver(() => { if (state && state.phase !== 'lobby') render(); }).observe($('probe'));
 
 // ---- cards ----
 function cardEl(c) {
@@ -596,6 +781,7 @@ function render() {
   const s = state;
   if (s.phase === 'lobby') return renderLobby();
   show('game');
+  layout(s.players.length - 1);
   const me = s.players.find((p) => p.id === s.me);
   const myTurn = s.phase === 'play' && s.turn === s.me;
 
@@ -608,11 +794,12 @@ function render() {
   const idx = s.players.findIndex((p) => p.id === s.me);
   const others = s.players.slice(idx + 1).concat(s.players.slice(0, idx));
   const seats = $('seats'); seats.innerHTML = '';
-  seats.classList.toggle('many', others.length > 4);
+  const narrow = seats.classList.contains('narrow');
   for (const p of others) {
     const d = document.createElement('div');
     d.className = 'seat' + (s.phase === 'play' && s.turn === p.id ? ' turn' : '') + (p.out ? ' out' : '');
-    d.innerHTML = `<div class="who">${avatar(p)}<span>${esc(p.name)}</span><span class="cnt"><i></i>${p.handCount}</span></div>`;
+    const count = s.phase !== 'swap' ? `<i></i>${p.handCount}` : p.ready ? '✓' + (narrow ? '' : ' ' + T('readyTag')) : narrow ? '…' : T('choosingTag');
+    d.innerHTML = `<div class="who">${avatar(p)}<span class="nm" title="${esc(p.name)}">${esc(p.name)}</span><span class="cnt">${count}</span></div>`;
     const tab = document.createElement('div'); tab.className = 'tab mini';
     for (let i = 0; i < Math.max(p.open.length, p.blind); i++) {
       const slot = document.createElement('div'); slot.className = 'slot';
@@ -620,12 +807,8 @@ function render() {
       if (i < p.open.length) { const el = cardEl(p.open[i]); el.classList.add('up'); slot.appendChild(el); }
       tab.appendChild(slot);
     }
+    if (p.out) tab.innerHTML = `<div class="info">${T('outInfo', p)}</div>`;
     d.appendChild(tab);
-    const info = document.createElement('div'); info.className = 'info';
-    info.textContent = p.out ? T('outInfo', p)
-      : s.phase === 'swap' ? (p.ready ? '✓ ' + T('readyTag') : T('choosingTag'))
-      : ''; // the face-down cards are visible in the seat itself
-    d.appendChild(info);
     seats.appendChild(d);
   }
 
@@ -638,7 +821,7 @@ function render() {
   if (!s.pile.length) pile.appendChild(emptySlot(s.burned ? T('burnedWord') : T('pileWord')));
   s.pile.forEach((c, i) => {
     const el = cardEl(c);
-    el.style.left = (i * 13) + 'px';
+    el.style.left = `calc(var(--cw) * ${i * .18})`;
     el.style.rotate = (((c.id * 37) % 13) - 6) + 'deg';
     if (i === s.pile.length - 1 && c.id !== lastPileTopId) el.classList.add('new');
     pile.appendChild(el);
@@ -657,19 +840,20 @@ function render() {
     `<span>↑ ${T('orHigher', { r: e.r })}</span>`;
 
   // result
-  const res = $('result');
-  if (s.phase === 'over') {
+  const over = s.phase === 'over', res = $('result');
+  $('felt').classList.toggle('over', over);
+  res.style.fontSize = '';
+  if (over) {
     const loser = s.players.find((p) => p.id === s.loser);
     const order = s.players.filter((p) => p.out).sort((a, b) => a.place - b.place);
-    res.innerHTML = `<div class="emoji">${loser && loser.id === s.me ? '😩' : '🎉'}</div>` +
-      `<div class="big">${esc(loser ? (loser.id === s.me ? T('youLost') : T('lost', loser)) : T('over'))}</div>` +
-      `<ol>${order.map((p) => `<li>${esc(p.name)}</li>`).join('')}${loser ? `<li>${esc(loser.name)} 💩</li>` : ''}</ol>`;
-    res.classList.add('on');
-  } else res.classList.remove('on');
+    res.innerHTML = `<div class="big">${loser && loser.id === s.me ? '😩' : '🎉'} ${esc(loser ? (loser.id === s.me ? T('youLost') : T('lost', loser)) : T('over'))}</div>` +
+      `<ol style="--rows:${Math.max(3, Math.ceil(s.players.length / 2))}">${order.map((p, i) => `<li class="nm" title="${esc(p.name)}">${i + 1}. ${esc(p.name)}</li>`).join('')}${loser ? `<li class="nm" title="${esc(loser.name)}">${order.length + 1}. 💩 ${esc(loser.name)}</li>` : ''}</ol>`;
+    fitText(res, 10);
+  }
 
   // me
   $('me-box').classList.toggle('turn', myTurn);
-  $('me-title').innerHTML = (me.out ? esc(T('youAreOut', me)) : `${avatar(me)}<span>${esc(me.name)}</span>`) +
+  $('me-title').innerHTML = (me.out ? esc(T('youAreOut', me)) : `${avatar(me)}<span class="nm">${esc(me.name)}</span>`) +
     (myTurn ? `<span class="pill">${esc(T('yourTurn'))}</span>` : '');
   const tab = $('tableau'); tab.innerHTML = '';
   for (let i = 0; i < Math.max(me.open.length, me.blind); i++) {
@@ -696,32 +880,49 @@ function render() {
     wireCard(el, c, 'hand', s, myTurn);
     hand.appendChild(el);
   }
-  layoutHand();
+  placeHand();
 
-  // log
-  const lines = (s.events || []).map((m) => T(m));
-  $('log').innerHTML = lines.slice(-6).map((l) => `<div>${esc(l)}</div>`).join('');
 
   renderBar(s, me, myTurn);
+  renderLog(s.events || []); // last: it gets the room that is left
 
   if (myTurn && !wasMyTurn && navigator.vibrate) navigator.vibrate(80);
   wasMyTurn = myTurn;
   document.title = myTurn ? `● ${T('turnTitle')} · Zweeds pesten` : 'Zweeds pesten';
 }
 
-/** Overlap the hand's cards when they do not fit next to each other. */
-function layoutHand() {
-  const hand = $('hand');
-  const cards = [...hand.children];
-  if (!cards.length) return;
-  const cw = cards[0].getBoundingClientRect().width;
-  const avail = hand.clientWidth - 12;
-  const natural = cw + 6;
-  let step = cards.length > 1 ? Math.min(natural, (avail - cw) / (cards.length - 1)) : natural;
-  step = Math.max(step, Math.min(natural, cw * .42)); // below that they wrap onto a second row
-  cards.forEach((el, i) => { el.style.marginLeft = i === 0 ? '0' : (step - cw) + 'px'; });
+/** Messages: the last one, or next to the table as many as there is room for. */
+function renderLog(events) {
+  const log = $('log'), wide = $('game').classList.contains('wide');
+  const write = (list) => { log.innerHTML = list.map((m) => `<div>${esc(T(m))}</div>`).join(''); };
+  log.style.fontSize = '';
+  if (wide) {
+    write(events.slice(-12));
+    while (log.children.length > 1 && log.scrollHeight > log.clientHeight) log.firstChild.remove();
+    return;
+  }
+  const [m] = events.slice(-1);
+  if (!m) return write([]);
+  for (const max of [20, 12, 7]) { // on a narrow phone a long name gives way
+    const name = [...(m.name || '')];
+    write([name.length > max ? { ...m, name: name.slice(0, max).join('') + '…' } : m]);
+    fitText(log, 10);
+    if (log.scrollWidth <= log.clientWidth) break;
+  }
 }
-window.addEventListener('resize', () => { if (state) layoutHand(); });
+
+/** Every card of the hand visible and easy to hit, however many there are. */
+function placeHand() {
+  const hand = $('hand'), cards = [...hand.children], cw = parseFloat($('game').style.getPropertyValue('--cw'));
+  const tap = 30; // px of a card that must show before a second row starts
+  const place = () => fan(cards.length, hand.clientWidth, hand.clientHeight, cw, tap, .22);
+  hand.style.removeProperty('--cw');
+  $('me-box').classList.remove('full');
+  let f = place();
+  if (f.rows > 1) { $('me-box').classList.add('full'); f = place(); }
+  hand.style.setProperty('--cw', f.cw + 'px');
+  cards.forEach((el, i) => { const { x, y } = f.at(i); el.style.left = x + 'px'; el.style.top = y + 'px'; });
+}
 
 function wireCard(el, c, from, s, myTurn) {
   if (selectedFrom === from && selected.includes(c.id)) el.classList.add('sel');
@@ -815,6 +1016,7 @@ function renderBar(s, me, myTurn) {
     add(T('again'), () => action({ type: 'start' }));
     add(T('addBot'), () => botAction({ room, token }, 'addbot'));
   }
+  fitText(st, 12);
   const key = JSON.stringify(specs.map((b) => [b.label, b.disabled]));
   const btns = $('buttons');
   if (btns.dataset.key === key) return;
@@ -831,9 +1033,10 @@ function renderLobby() {
   show('lobby');
   $('lobby-code').textContent = room;
   $('lobby-code-tiles').innerHTML = [...room].map((ch) => `<span>${ch}</span>`).join('');
+  $('lobby-players').classList.toggle('many', state.players.length > 4);
   $('lobby-players').innerHTML = state.players
-    .map((p) => `<div>${avatar(p)}<span>${esc(p.name)}${p.id === state.me ? ` (${esc(T('you'))})` : ''}</span>` +
-      (p.bot ? `<button class="ghost" data-remove="${p.id}">${esc(T('removeBot'))}</button>` : '') + '</div>').join('');
+    .map((p) => `<div>${avatar(p)}<span class="nm">${esc(p.name)}${p.id === state.me ? ` (${esc(T('you'))})` : ''}</span>` +
+      (p.bot ? `<button data-remove="${p.id}" aria-label="${esc(T('removeBot'))}: ${esc(p.name)}" title="${esc(T('removeBot'))}">✕</button>` : '') + '</div>').join('');
   for (const b of $('lobby-players').querySelectorAll('[data-remove]'))
     b.onclick = () => botAction({ room, token, id: Number(b.dataset.remove) }, 'removebot', 'lobby-err');
   const two = state.players.length >= 2;

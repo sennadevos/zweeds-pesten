@@ -21,6 +21,10 @@ The server sends messages as codes, not as text. The page turns them into Englis
 
 With `DATA_DIR` set, the server writes all games to `rooms.json` after each change and when it stops, and reads them back when it starts. Open pages reconnect by themselves. A game with nobody connected is removed after 12 hours.
 
+## The page
+
+The table always fits the window; only the rules scroll. `layout()` in `public/index.html` measures the window (`#probe`, so without the bars of a phone's browser) and picks the largest sizes at which everything fits, as CSS variables. A wide window gets the other players on the left and the messages and buttons on the right. A large hand overlaps more and then goes to more rows. If even the smallest sizes do not fit, for example when zoomed in a lot, the page scrolls after all.
+
 ## Run it
 
 You need Node 20 or newer.
@@ -86,6 +90,8 @@ The `test/ui-*.js` tests use a browser. They need [`playwright-core`](https://ww
 ```sh
 PW=<path to playwright-core> node test/ui-swap-bot.js <chromium>
 ```
+
+`test/ui-fit.js` checks in a browser that the game fits the window: at three window sizes, with 2 and with 8 players, it goes through every screen, and fails if anything scrolls, sticks out, is cut off, covers something else or is too small to tap; it also deals very large hands. `ALL=1` does twelve sizes and more numbers of players, which takes 10 minutes or more. `BROWSER=firefox` or `webkit`, `SIZE=390x664` and `ONLY=<screen>` limit or change what it runs, and `OUT=<dir>` saves the screens. `test/fit.js` holds the checks and is the same file in the three games.
 
 `test/ui-moved.js` tests the game under a path and the forward from the old address.
 

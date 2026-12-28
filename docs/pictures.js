@@ -60,23 +60,25 @@ const cards = (s) => s.split(' ').map((c) => ({ id: id++, r: RANKS[c.slice(0, -1
     ],
   });
   broadcast(play.room); await play.page.waitForTimeout(500);
-  await play.page.click('#hand .card >> nth=1'); await play.page.click('#hand .card >> nth=2');
-  await play.page.evaluate(() => scrollTo(0, 0));
+  const edge = { position: { x: 10, y: 24 } }; // the next card covers the rest
+  await play.page.click('#hand .card >> nth=1', edge); await play.page.click('#hand .card >> nth=2', edge);
   await shoot(play.page);
 
   // The share picture is often shown 300 px wide, so: only the name, the piles and the hand.
   await play.page.setViewportSize({ width: 1200, height: 630 });
+  await play.page.waitForTimeout(500);
+  await play.page.evaluate(() => {
+    const take = (sel) => document.querySelector(sel).cloneNode(true);
+    const parts = ['.topbar .brand', '#deck', '#pile', '#hint', '#hand'].map(take);
+    parts[4].querySelectorAll('.card').forEach((el, i) => { el.style.setProperty('--cw', '190px'); el.style.left = i * 140.3 + 'px'; el.style.top = el.classList.contains('sel') ? '-44px' : 0; });
+    document.body.replaceChildren(...parts);
+  });
   await play.page.addStyleTag({ content: `
-    #game { max-width: none; padding: 0; height: 630px; overflow: hidden; }
-    .topbar > :last-child, #game-code, #seats, #me-title, #tableau, #log, .bar, .stack-label { display: none !important; }
     .brand { position: absolute; left: 56px; top: 70px; font-size: 92px; line-height: 1; white-space: nowrap; }
     .brand::after { content: "Shithead / Palace"; display: block; margin-top: 26px; font: 600 50px system-ui, sans-serif; color: var(--muted); }
-    .felt { position: absolute; right: 40px; top: 40px; margin: 0; padding: 0; background: none; box-shadow: none; --cw: 120px; }
-    #me-box { position: absolute; left: 0; right: 0; bottom: 20px; background: none; box-shadow: none; --cw: 190px; }
-    #hand { flex-wrap: nowrap; }
-    .hint { margin-top: 18px; }
-    .hint span { font-size: 30px; padding: 6px 22px; }` });
-  await play.page.evaluate(() => dispatchEvent(new Event('resize'))); // lay out the larger hand
+    #deck, #pile { position: absolute; top: 40px; --cw: 120px; } #deck { left: 827px; } #pile { left: 975px; }
+    #hint { position: absolute; left: 800px; right: 13px; top: 226px; margin: 0; height: 54px; } #hint span { font-size: 30px; padding: 6px 22px; }
+    #hand { position: absolute; left: 14px; right: 0; top: 332px; height: auto; margin: 0; padding: 0; --cw: 190px; } #hand .card { transform: none; }` });
   await play.page.waitForTimeout(500);
   await play.page.screenshot({ path: path.join(__dirname, '../public/share.jpg'), type: 'jpeg', quality: 84, scale: 'css' });
 
